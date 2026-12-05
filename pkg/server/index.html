@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WB ПВЗ — Агент автопечати и спец-диапазонов ячеек</title>
+  <style>
+    :root {
+      --wb-purple: #cb11ab;
+      --wb-dark-purple: #481173;
+      --bg: #f5f6f8;
+      --card-bg: #ffffff;
+      --text: #1b1f24;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 24px;
+      background: linear-gradient(135deg, var(--wb-purple), var(--wb-dark-purple));
+      color: #fff;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(203, 17, 171, 0.25);
+    }
+    .header h1 { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .header .subtitle { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+
+    /* Баннер активного спец-режима */
+    .range-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: #fdf2f8;
+      border: 2px solid var(--wb-purple);
+      border-radius: 12px;
+      margin-bottom: 20px;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(203, 17, 171, 0.4); }
+      70% { box-shadow: 0 0 0 10px rgba(203, 17, 171, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(203, 17, 171, 0); }
+    }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .card-title { font-size: 16px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+
+    .status-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .status-row:last-child { border-bottom: none; }
+    .status-label { font-size: 14px; color: var(--text-muted); }
+    .status-val { font-size: 14px; font-weight: 600; }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-success { background: #d1fae5; color: #065f46; }
+    .badge-warning { background: #fef3c7; color: #92400e; }
+    .badge-danger { background: #fee2e2; color: #991b1b; }
+    .badge-purple { background: #f3e8ff; color: #6b21a8; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-primary { background: var(--wb-purple); color: #fff; }
+    .btn-primary:hover { background: #a80c8d; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: #f3f4f6; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-muted); }
+    .form-control {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+    .form-control:focus { border-color: var(--wb-purple); }
+
+    .table-container { overflow-x: auto; margin-top: 10px; max-height: 400px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { padding: 10px 12px; font-size: 12px; color: var(--text-muted); border-bottom: 2px solid var(--border); position: sticky; top: 0; background: #fff; }
+    td { padding: 12px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:hover { background: #f9fafb; }
+
+    .cell-tag {
+      display: inline-block;
+      padding: 6px 12px;
+      background: #f3e8ff;
+      color: #6b21a8;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .preview-box { text-align: center; padding: 15px; background: #fafafa; border-radius: 8px; border: 1px dashed var(--border); }
+    .preview-box img { max-width: 240px; border: 1px solid #ccc; box-shadow: 0 4px 8px rgba(0,0,0,0.1); border-radius: 4px; }
+
+    .range-card {
+      background: #faf5ff;
+      border: 1px solid #e9d5ff;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>📦 WB ПВЗ — Печать стикеров & Спец-диапазоны</h1>
+      <div class="subtitle">Автопечать 58х40 / 40х30 мм при приемке + умное размещение обуви (600–699)</div>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-primary" onclick="testPrint()" style="background:#fff; color:var(--wb-purple);">
+        🖨️ Пробная печать
+      </button>
+    </div>
+  </div>
+
+  <!-- Плашка активного режима спец-диапазона -->
+  <div id="range-banner" class="range-banner">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span style="font-size:24px;">👟</span>
+      <div>
+        <div style="font-size:15px; font-weight:700; color:var(--wb-dark-purple);">
+          АКТИВЕН РЕЖИМ: <span id="banner-range-name">Обувь 600-699</span>
+        </div>
+        <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
+          Отсканируйте ШК коробки с обувью. Товар автоматически встанет в свободную ячейку диапазона или к другим заказам покупателя.
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-danger btn-sm" onclick="cancelRange()">❌ Отменить режим</button>
+  </div>
+
+  <div class="grid">
+    <!-- Статус и управление принтером -->
+    <div class="card">
+      <div class="card-title">
+        <span>Статус системы</span>
+        <button class="btn btn-outline btn-sm" onclick="fetchStatus()">🔄 Обновить</button>
+      </div>
+
+      <div class="status-row">
+        <span class="status-label">Мониторинг базы WB:</span>
+        <span id="watcher-status" class="status-val badge badge-success">Загрузка...</span>
+      </div>
+
+      <div class="status-row" style="align-items: flex-start; flex-direction: column; gap: 4px;">
+        <span class="status-label">База данных WB ПВЗ:</span>
+        <span id="db-path" style="font-size: 11px; word-break: break-all; color: #4b5563; font-family: Consolas, monospace; background: #f3f4f6; padding: 4px 8px; border-radius: 4px; width: 100%;">Загрузка...</span>
+      </div>
+
+      <div class="status-row">
+        <span class="status-label">Автопечать при обычной приемке:</span>
+        <div>
+          <span id="auto-print-status" class="badge badge-success">ВКЛ</span>
+          <button class="btn btn-outline btn-sm" style="margin-left:8px;" onclick="toggleAutoPrint()">Переключить</button>
+        </div>
+      </div>
+
+      <div class="status-row">
+        <span class="status-label">Напечатано за сессию:</span>
+        <span id="printed-count" class="status-val" style="font-size:18px; color:var(--wb-purple);">0 шт.</span>
+      </div>
+
+      <div style="margin-top: 18px;">
+        <label style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:var(--text-muted);">Принтер этикеток (Windows):</label>
+        <div style="display:flex; gap:10px;">
+          <select id="printer-select" class="form-control"></select>
+          <button class="btn btn-primary" onclick="savePrinter()">Сохранить</button>
+        </div>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <label style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:var(--text-muted);">Размер этикеток (термолента):</label>
+        <div>
+          <select id="label-size-select" class="form-control" onchange="changeLabelSize(this.value)">
+            <option value="58x40">58 × 40 мм (Стандартный)</option>
+            <option value="40x30">40 × 30 мм (Компактный)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Спец-диапазоны ячеек (Обувь / КГТ) -->
+    <div class="card">
+      <div class="card-title">
+        <span>👟 Спец-диапазоны (Обувь / Столбик)</span>
+        <span class="badge badge-purple">КГТ Зона</span>
+      </div>
+
+      <div class="range-card" style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="font-size:14px; color:var(--wb-dark-purple);">📥 1. Приемка обуви из доставки (600–699)</strong>
+          <span class="badge badge-purple">Код: 600_699</span>
+        </div>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+          Для <b>непринятых товаров</b> из коробки поставки. Товар регистрируется на сервере WB в ячейку 600–699 (столбик клиента).
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn btn-primary btn-sm" onclick="activateRange('600_699')">
+            ⚡ Включить приемку
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="printControlSticker('600_699')">
+            🖨️ Распечатать QR (600_699)
+          </button>
+        </div>
+      </div>
+
+      <div class="range-card" style="background:#f0fdf4; border-color:#bbf7d0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="font-size:14px; color:#166534;">🔄 2. Перенос обуви в столбик (600–699)</strong>
+          <span class="badge badge-success">Код: 600_699_000</span>
+        </div>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+          Для <b>уже принятых товаров</b> на складе. Отправляет запрос переноса на сервер WB и печатает новый стикер <b>только после 100% подтверждения</b> сервером.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn btn-primary btn-sm" style="background:#16a34a;" onclick="activateRange('600_699_000')">
+            ⚡ Включить перенос
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="printControlSticker('600_699_000')">
+            🖨️ Распечатать QR (600_699_000)
+          </button>
+          <button class="btn btn-danger btn-sm" onclick="printControlSticker('25825')">
+            🖨️ QR отмены (25825)
+          </button>
+        </div>
+      </div>
+
+      <!-- Авторизация WB для спец-приемки -->
+      <div style="margin-top:16px; border-top:1px solid var(--border); padding-top:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <label style="font-size:13px; font-weight:600; color:var(--text-muted);">Токен WB (x-token):</label>
+          <span id="token-status" class="badge badge-warning">Определение...</span>
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:8px;">
+          <input type="password" id="wb-token-input" class="form-control" placeholder="Вручную или нажмите 'Авто-определение'">
+          <button class="btn btn-outline" onclick="saveToken()">Сохранить</button>
+          <button class="btn btn-primary" onclick="autoDetectToken()" title="Автоматически взять свежий токен из запущенного приложения WB PVZ">
+            ⚡ Авто-токен из WB
+          </button>
+        </div>
+        <div style="font-size:11px; color:var(--text-muted);">
+          ✨ По умолчанию агент <b>сам берет токен из памяти WB_PVZ.exe</b>. Ручной ввод нужен только как резерв.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Макет этикетки и журнал -->
+  <div class="grid" style="grid-template-columns: 280px 1fr;">
+    <div class="card">
+      <div class="card-title" id="layout-title">Макет этикетки</div>
+      <div class="preview-box">
+        <img id="preview-img" src="/api/preview?cell=82" alt="Превью этикетки">
+      </div>
+      <div id="layout-desc" style="font-size:12px; color:var(--text-muted); margin-top:10px; text-align:center;">
+        Крупный номер ячейки + дата/время (без ШК)
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Журнал принятых товаров</span>
+        <button class="btn btn-outline btn-sm" onclick="fetchHistory()">Обновить</button>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Время</th>
+              <th>Ячейка</th>
+              <th>Штрихкод / Скан</th>
+              <th>Товар</th>
+              <th>Действие</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody">
+            <tr>
+              <td colspan="5" style="text-align:center; color:var(--text-muted); padding:30px;">
+                Ожидание сканирования товаров в приложении WB ПВЗ...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentLabelSize = '58x40';
+
+  async function fetchStatus() {
+    try {
+      const res = await fetch('/api/status');
+      const data = await res.json();
+      
+      const wEl = document.getElementById('watcher-status');
+      wEl.textContent = data.watcher_status;
+      if (data.watcher_status.includes("Активен")) {
+        wEl.className = "status-val badge badge-success";
+      } else {
+        wEl.className = "status-val badge badge-warning";
+      }
+
+      const aEl = document.getElementById('auto-print-status');
+      if (data.auto_print) {
+        aEl.textContent = "ВКЛ";
+        aEl.className = "badge badge-success";
+      } else {
+        aEl.textContent = "ВЫКЛ";
+        aEl.className = "badge badge-warning";
+      }
+
+      document.getElementById('printed-count').textContent = data.printed_count + " шт.";
+
+      const dbEl = document.getElementById('db-path');
+      if (dbEl) {
+        dbEl.textContent = data.db_path || 'Автоопределение базы...';
+      }
+
+      // Баннер спец-диапазона
+      const banner = document.getElementById('range-banner');
+      if (data.active_range) {
+        banner.style.display = 'flex';
+        document.getElementById('banner-range-name').textContent = data.active_range.name + ' (' + data.active_range.min_cell + '–' + data.active_range.max_cell + ')';
+      } else {
+        banner.style.display = 'none';
+      }
+
+      // Статус токена
+      const tEl = document.getElementById('token-status');
+      if (data.has_token) {
+        const src = data.token_source ? data.token_source : 'Активен';
+        tEl.textContent = '✅ ' + src + ' (' + data.token_mask + ')';
+        tEl.className = 'badge badge-success';
+      } else {
+        tEl.textContent = '⚠️ Не найден (откройте WB PVZ)';
+        tEl.className = 'badge badge-warning';
+      }
+
+      if (data.label_size && data.label_size !== currentLabelSize) {
+        currentLabelSize = data.label_size;
+        const sizeSelect = document.getElementById('label-size-select');
+        if (sizeSelect) sizeSelect.value = data.label_size;
+        updateLayoutBadge();
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  async function changeLabelSize(val) {
+    currentLabelSize = val;
+    updateLayoutBadge();
+    updatePreview('82');
+
+    try {
+      await fetch('/api/save_label_size', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({label_size: val})
+      });
+    } catch(e) { console.error('Ошибка сохранения размера этикетки:', e); }
+  }
+
+  function updateLayoutBadge() {
+    const titleEl = document.getElementById('layout-title');
+    const descEl = document.getElementById('layout-desc');
+    if (titleEl && descEl) {
+      if (currentLabelSize === '40x30') {
+        titleEl.textContent = 'Макет 40 × 30 мм';
+        descEl.textContent = 'Компактный размер: крупная ячейка + дата/время';
+      } else {
+        titleEl.textContent = 'Макет 58 × 40 мм';
+        descEl.textContent = 'Стандартный размер: крупная ячейка + дата/время';
+      }
+    }
+  }
+
+  function updatePreview(val) {
+    const cell = (val || '').trim() || '82';
+    const img = document.getElementById('preview-img');
+    if (img) {
+      img.src = '/api/preview?cell=' + encodeURIComponent(cell) + '&size=' + encodeURIComponent(currentLabelSize) + '&t=' + Date.now();
+    }
+  }
+
+  async function fetchPrinters() {
+    try {
+      const res = await fetch('/api/printers');
+      const printers = await res.json();
+      const statusRes = await fetch('/api/status');
+      const statusData = await statusRes.json();
+
+      const sel = document.getElementById('printer-select');
+      sel.innerHTML = '';
+      printers.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = p;
+        if (p === statusData.printer_name) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    } catch(e) { console.error(e); }
+  }
+
+  async function savePrinter() {
+    const sel = document.getElementById('printer-select');
+    await fetch('/api/save_printer', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({printer_name: sel.value})
+    });
+    alert('Принтер сохранен: ' + sel.value);
+    fetchStatus();
+  }
+
+  async function toggleAutoPrint() {
+    await fetch('/api/toggle_auto', { method: 'POST' });
+    fetchStatus();
+  }
+
+  async function testPrint() {
+    try {
+      const res = await fetch('/api/test', { method: 'POST' });
+      if (res.ok) {
+        alert('Тестовая этикетка (' + currentLabelSize + ' мм) отправлена на принтер!');
+        fetchStatus();
+        fetchHistory();
+      } else {
+        const err = await res.text();
+        alert('Ошибка печати: ' + err);
+      }
+    } catch(e) { alert('Ошибка связи с сервером: ' + e); }
+  }
+
+  async function activateRange(code) {
+    try {
+      const res = await fetch('/api/range/activate?code=' + encodeURIComponent(code));
+      if (res.ok) {
+        fetchStatus();
+      } else {
+        alert('Не удалось активировать диапазон');
+      }
+    } catch(e) { alert('Ошибка: ' + e); }
+  }
+
+  async function cancelRange() {
+    try {
+      await fetch('/api/range/cancel');
+      fetchStatus();
+    } catch(e) { console.error(e); }
+  }
+
+  async function printControlSticker(code) {
+    try {
+      const res = await fetch('/api/range/print_sticker?code=' + encodeURIComponent(code));
+      if (res.ok) {
+        alert('Служебный стикер с QR-кодом [' + code + '] напечатан на термопринтере!');
+      } else {
+        const err = await res.text();
+        alert('Ошибка печати QR-стикера: ' + err);
+      }
+    } catch(e) { alert('Ошибка: ' + e); }
+  }
+
+  async function saveToken() {
+    const val = document.getElementById('wb-token-input').value.trim();
+    if (!val) {
+      alert('Вставьте токен в поле');
+      return;
+    }
+    try {
+      const res = await fetch('/api/save_token', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({token: val})
+      });
+      if (res.ok) {
+        alert('Токен WB успешно сохранен в конфигурации!');
+        document.getElementById('wb-token-input').value = '';
+        fetchStatus();
+      } else {
+        alert('Ошибка сохранения токена');
+      }
+    } catch(e) { alert('Ошибка: ' + e); }
+  }
+
+  async function autoDetectToken() {
+    try {
+      const res = await fetch('/api/token/auto_detect');
+      const data = await res.json();
+      if (res.ok && data.success) {
+        alert('Успешно! Токен автоматически извлечен из памяти приложения WB PVZ (' + data.token_mask + ') и сохранен!');
+        fetchStatus();
+      } else {
+        alert('Не удалось автоматически найти токен в памяти WB_PVZ.exe. Убедитесь, что приложение WB PVZ запущено и сотрудник вошел в систему.');
+      }
+    } catch(e) {
+      alert('Ошибка при авто-определении токена: ' + e);
+    }
+  }
+
+  async function reprint(uid) {
+    const res = await fetch('/api/reprint', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({uid: uid})
+    });
+    if (res.ok) {
+      alert('Повторная печать отправлена!');
+      fetchStatus();
+    } else {
+      alert('Ошибка повторной печати');
+    }
+  }
+
+  async function fetchHistory() {
+    try {
+      const res = await fetch('/api/history');
+      const items = await res.json();
+      const tbody = document.getElementById('history-tbody');
+
+      if (!items || items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:20px;">Пока нет отсканированных товаров</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = items.map(item => {
+        const d = new Date(item.accepted_at);
+        const timeStr = d.toLocaleTimeString('ru-RU');
+        return `
+          <tr>
+            <td style="color:var(--text-muted);">${timeStr}</td>
+            <td><span class="cell-tag">${item.cell}</span></td>
+            <td>
+              <div style="font-weight:600;">${item.barcode || '-'}</div>
+              <div style="font-size:11px; color:var(--text-muted);">${item.scanned_code ? 'скан: ' + item.scanned_code : ''}</div>
+            </td>
+            <td style="max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+              ${item.item_title || '<span style="color:#aaa;">без описания</span>'}
+            </td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="reprint('${item.uid}')">🔁 Повторить</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    } catch(e) { console.error(e); }
+  }
+
+  fetchStatus();
+  fetchPrinters();
+  fetchHistory();
+  setInterval(() => {
+    fetchStatus();
+    fetchHistory();
+  }, 1500);
+</script>
+
+</body>
+</html>

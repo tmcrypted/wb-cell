@@ -1,0 +1,30 @@
+# Compiled binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Local SQLite databases & runtime data
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
+# Local configuration (contains runtime wb_auth_token; use config.example.json)
+config.json
+
+# Scratch / local debug utilities
+scratch/
+test_sample.png
+cmd/check_*/
+cmd/inspect_*/
+cmd/test_*/
+
+# Logs & temporary files
+*.log
+*.tmp
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
