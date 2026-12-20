@@ -116,10 +116,7 @@ func TestFindOrAllocateTransferCell(t *testing.T) {
 }
 
 func TestLiveDB(t *testing.T) {
-	liveDB := os.Getenv("WB_LIVE_DB")
-	if liveDB == "" {
-		t.Skip("WB_LIVE_DB not set, skipping live DB test")
-	}
+	liveDB := `C:\Users\firus\AppData\Roaming\com.example\wb_point_desktop\wb_point_db.sqlite`
 	if _, err := os.Stat(liveDB); err != nil {
 		t.Skip("Live DB not present, skipping")
 	}
@@ -144,10 +141,7 @@ func TestLiveDB(t *testing.T) {
 }
 
 func TestLiveDOX50FUX(t *testing.T) {
-	liveDB := os.Getenv("WB_LIVE_DB")
-	if liveDB == "" {
-		t.Skip("WB_LIVE_DB not set, skipping live DB test")
-	}
+	liveDB := `C:\Users\firus\AppData\Roaming\com.example\wb_point_desktop\wb_point_db.sqlite`
 	if _, err := os.Stat(liveDB); err != nil {
 		t.Skip("Live DB not present, skipping")
 	}
@@ -189,10 +183,7 @@ func TestDKPlusA7pNF(t *testing.T) {
 		t.Errorf("Expected SHK 54485773971, got %d", shk)
 	}
 
-	liveDB := os.Getenv("WB_LIVE_DB")
-	if liveDB == "" {
-		t.Skip("WB_LIVE_DB not set, skipping live DB test")
-	}
+	liveDB := `C:\Users\firus\AppData\Roaming\com.example\wb_point_desktop\wb_point_db.sqlite`
 	if _, err := os.Stat(liveDB); err != nil {
 		t.Skip("Live DB not present, skipping")
 	}
@@ -223,10 +214,7 @@ func TestDKPlusA7pNF(t *testing.T) {
 }
 
 func TestMaxRowID(t *testing.T) {
-	liveDB := os.Getenv("WB_LIVE_DB")
-	if liveDB == "" {
-		t.Skip("WB_LIVE_DB not set, skipping live DB test")
-	}
+	liveDB := `C:\Users\firus\AppData\Roaming\com.example\wb_point_desktop\wb_point_db.sqlite`
 	db, err := sql.Open("sqlite", liveDB)
 	if err != nil {
 		t.Fatalf("Open db err: %v", err)
@@ -269,11 +257,7 @@ func TestMaxRowID(t *testing.T) {
 }
 
 func TestCheckScansHistory(t *testing.T) {
-	scansDB := os.Getenv("WB_SCANS_DB")
-	if scansDB == "" {
-		t.Skip("WB_SCANS_DB not set, skipping local scans history test")
-	}
-	db, err := sql.Open("sqlite", scansDB)
+	db, err := sql.Open("sqlite", `C:\Users\firus\Desktop\wb_stickers\scans_history.db`)
 	if err != nil {
 		t.Fatalf("Open scans_history.db err: %v", err)
 	}
@@ -311,3 +295,7 @@ func TestCheckScansHistory(t *testing.T) {
 		}
 	}
 }
+
+
+
+

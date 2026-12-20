@@ -68,8 +68,12 @@ func ListInstalledPrinters() []string {
 		return win32List
 	}
 
-	// 2. Резервный вызов через PowerShell
-	cmd := exec.Command("powershell", "-NoProfile", "-Command", "Get-Printer | Select-Object -ExpandProperty Name")
+	// 2. Резервный вызов через PowerShell (без показа черного окна)
+	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", "Get-Printer | Select-Object -ExpandProperty Name")
+	cmd.SysProcAttr = &syscall.SysProcAttr{
+		HideWindow:    true,
+		CreationFlags: 0x08000000, // CREATE_NO_WINDOW
+	}
 	out, err := cmd.Output()
 	if err == nil {
 		lines := strings.Split(string(out), "\n")

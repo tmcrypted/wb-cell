@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WB ПВЗ Стикеры — Бесплатная автопечать этикеток ячеек для Windows 10 и 11</title>
+  <meta name="description" content="Бесплатная программа для пунктов выдачи Wildberries: автоматическая печать термоэтикеток 58×40 и 40×30 мм с крупным номером ячейки при приемке. Windows 10 и 11.">
+  <meta property="og:title" content="WB ПВЗ Стикеры — Автопечать этикеток ячеек">
+  <meta property="og:description" content="Бесплатная десктопная программа для ПВЗ Wildberries. Печатает крупный номер ячейки на Xprinter в момент сканирования. Windows 10 и 11.">
+  <meta property="og:type" content="website">
+  <style>
+    :root {
+      --purple: #cb11ab;
+      --purple-hover: #ad0d91;
+      --purple-dark: #481173;
+      --purple-soft: #fdf2f8;
+      --bg: #f8f9fc;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #e5e7eb;
+      --success: #059669;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-bar {
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 17px;
+      color: var(--text);
+    }
+
+    .logo-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(203, 17, 171, 0.25);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .nav-links a:hover { color: var(--purple); }
+
+    @media (max-width: 760px) {
+      .nav-links { display: none; }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--purple), #9b1293);
+      color: #fff;
+      box-shadow: 0 8px 22px rgba(203, 17, 171, 0.28);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 26px rgba(203, 17, 171, 0.36);
+    }
+
+    .btn-outline {
+      background: #fff;
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      background: #f9fafb;
+      border-color: #d1d5db;
+    }
+
+    .btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 9px; }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 56px;
+      background: radial-gradient(circle at 80% 10%, rgba(203, 17, 171, 0.09), transparent 45%),
+                  radial-gradient(circle at 10% 80%, rgba(72, 17, 115, 0.06), transparent 40%);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    @media (max-width: 900px) {
+      .hero { padding: 40px 0 36px; }
+      .hero-grid { grid-template-columns: 1fr; gap: 32px; }
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--purple-soft);
+      border: 1px solid #f5d0fe;
+      color: var(--purple-dark);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      font-size: clamp(30px, 4.4vw, 46px);
+      font-weight: 800;
+      line-height: 1.14;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 span {
+      background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      font-size: 17px;
+      color: var(--muted);
+      margin-bottom: 28px;
+      max-width: 560px;
+    }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Interactive Sticker Demo Card */
+    .demo-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 45px rgba(17, 24, 39, 0.08);
+    }
+
+    .demo-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .size-tabs {
+      display: inline-flex;
+      background: #f3f4f6;
+      padding: 3px;
+      border-radius: 8px;
+    }
+
+    .size-tab {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .size-tab.active {
+      background: #fff;
+      color: var(--purple);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .sticker-stage {
+      background: #f3f4f8;
+      border: 1px dashed #d1d5db;
+      border-radius: 14px;
+      padding: 28px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 230px;
+    }
+
+    .thermal-sticker {
+      background: #fff;
+      border: 2px solid #1f2937;
+      border-radius: 8px;
+      width: 270px;
+      height: 186px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+      transition: all 0.2s ease;
+      position: relative;
+      padding: 12px;
+    }
+
+    .thermal-sticker.compact {
+      width: 210px;
+      height: 158px;
+    }
+
+    .sticker-num {
+      font-size: 92px;
+      font-weight: 900;
+      line-height: 1;
+      color: #000;
+      letter-spacing: -0.02em;
+    }
+
+    .thermal-sticker.compact .sticker-num {
+      font-size: 72px;
+    }
+
+    .sticker-date {
+      position: absolute;
+      bottom: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #111;
+      letter-spacing: 0.04em;
+    }
+
+    .demo-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .demo-input-row label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .demo-input {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .demo-input:focus { border-color: var(--purple); }
+
+    /* Sections */
+    section { padding: 56px 0; }
+
+    .section-head {
+      text-align: center;
+      max-width: 660px;
+      margin: 0 auto 38px;
+    }
+
+    .section-head h2 {
+      font-size: clamp(24px, 3.2vw, 34px);
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .section-head p {
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    /* Feature Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 860px) {
+      .features-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 580px) {
+      .features-grid { grid-template-columns: 1fr; }
+    }
+
+    .feature-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(17, 24, 39, 0.06);
+    }
+
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--purple-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      margin-bottom: 14px;
+    }
+
+    .feature-card h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .feature-card p {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* Steps */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    @media (max-width: 780px) {
+      .steps-grid { grid-template-columns: 1fr; }
+    }
+
+    .step-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .step-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--purple);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .step-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .step-card p { font-size: 14px; color: var(--muted); }
+
+    /* SmartScreen Notice */
+    .notice-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      max-width: 820px;
+      margin: 28px auto 0;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .notice-box h4 { font-size: 15px; color: #92400e; margin-bottom: 4px; }
+    .notice-box p { font-size: 14px; color: #78350f; }
+
+    /* FAQ */
+    .faq-list {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    details {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+
+    summary {
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    summary::after {
+      content: "+";
+      font-size: 20px;
+      color: var(--purple);
+      font-weight: 600;
+    }
+
+    details[open] summary::after { content: "−"; }
+
+    details p {
+      margin-top: 10px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* Bottom CTA */
+    .cta-banner {
+      background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+      color: #fff;
+      border-radius: 22px;
+      padding: 44px 28px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(72, 17, 115, 0.25);
+    }
+
+    .cta-banner h2 { font-size: clamp(24px, 3vw, 32px); margin-bottom: 10px; }
+    .cta-banner p { opacity: 0.92; margin-bottom: 24px; font-size: 16px; }
+    .cta-banner .btn-white {
+      background: #fff;
+      color: var(--purple-dark);
+      font-weight: 700;
+    }
+    .cta-banner .btn-white:hover { background: #fdf2f8; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0;
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    footer a { color: var(--purple); font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container nav-bar">
+    <a href="#" class="logo">
+      <div class="logo-badge">WB</div>
+      <span>WB ПВЗ Стикеры</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#features">Возможности</a>
+      <a href="#install">Установка</a>
+      <a href="#faq">Частые вопросы</a>
+      <a href="https://github.com/tmcrypted/wb-cell" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="https://github.com/tmcrypted/wb-cell/releases/latest/download/WB_Stickers.exe">
+      ⬇ Скачать бесплатно
+    </a>
+  </div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="pill">✨ Бесплатно • Open Source • Windows 10 и 11</div>
+        <h1>Автопечать стикеров ячеек для <span>WB ПВЗ</span></h1>
+        <p>
+          Сканируете товар в обычной программе «WB ПВЗ» — и термопринтер в ту же секунду печатает четкую этикетку с огромным номером ячейки. Без черных консолей, подписок и сложных настроек.
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="https://github.com/tmcrypted/wb-cell/releases/latest/download/WB_Stickers.exe">
+            ⬇ Скачать WB_Stickers.exe
+          </a>
+          <a class="btn btn-outline" href="https://github.com/tmcrypted/wb-cell/releases/latest/download/WB_Stickers_Windows_x64.zip">
+            📦 Скачать ZIP-архив
+          </a>
+          <a class="btn btn-outline" href="https://github.com/tmcrypted/wb-cell/releases" target="_blank" rel="noopener">
+            Все релизы на GitHub
+          </a>
+        </div>
+        <div class="hero-meta">
+          <span>✅ Windows 10 / 11 (64-bit)</span>
+          <span>✅ Один файл (~12 МБ)</span>
+          <span>✅ Работает в системном трее</span>
+        </div>
+      </div>
+
+      <!-- Интерактивный макет этикетки -->
+      <div class="demo-card">
+        <div class="demo-top">
+          <span>Так выглядит этикетка</span>
+          <div class="size-tabs">
+            <button class="size-tab active" onclick="setSize('58x40', this)">58 × 40 мм</button>
+            <button class="size-tab" onclick="setSize('40x30', this)">40 × 30 мм</button>
+          </div>
+        </div>
+        <div class="sticker-stage">
+          <div id="demo-sticker" class="thermal-sticker">
+            <div id="demo-num" class="sticker-num">82</div>
+            <div id="demo-date" class="sticker-date">20.12.2026 &nbsp; 14:35:12</div>
+          </div>
+        </div>
+        <div class="demo-input-row">
+          <label for="cell-input">Проверьте номер:</label>
+          <input id="cell-input" class="demo-input" type="text" value="82" maxlength="8" placeholder="Например: 605" oninput="updateDemoCell(this.value)">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features">
+    <div class="container">
+      <div class="section-head">
+        <h2>Сделано для реальной работы на ПВЗ</h2>
+        <p>Никаких лишних окон и рутины — поставили один раз и забыли.</p>
+      </div>
+
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">🖥️</div>
+          <h3>Удобный интерфейс и трей</h3>
+          <p>Никаких черных консольных окон. Программа открывается в аккуратном окне и спокойно работает в трее возле часов.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">🖨️</div>
+          <h3>Автопоиск принтера</h3>
+          <p>Сама находит Xprinter XP-365B и другие совместимые TSPL-термопринтеры, а также базу данных WB ПВЗ на вашем ПК.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">📐</div>
+          <h3>Ленты 58×40 и 40×30 мм</h3>
+          <p>Переключайтесь между стандартной и компактной термолентой в 1 клик — шрифт подгоняется идеально под длину номера.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">👟</div>
+          <h3>Спец-зона для обуви (600–699)</h3>
+          <p>Умная приемка и перенос обувных коробок в выделенный столбик клиента с голосовым подтверждением номера ячейки.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">🔁</div>
+          <h3>Ручная печать и журнал</h3>
+          <p>Замялась этикетка? Нажмите «Повтор» в журнале смены или напечатайте любой номер ячейки вручную за 2 секунды.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">🚀</div>
+          <h3>Автозагрузка в 1 клик</h3>
+          <p>Включите тумблер в настройках — и агент будет сам запускаться в трее каждое утро при включении компьютера.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTALL -->
+  <section id="install" style="background:#fff; border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+    <div class="container">
+      <div class="section-head">
+        <h2>Запуск за 1 минуту</h2>
+        <p>Не требует установки Python, библиотек или прав администратора.</p>
+      </div>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h3>Скачайте программу</h3>
+          <p>Нажмите «Скачать WB_Stickers.exe» (или ZIP-архив) и положите файл в любую удобную папку на компьютере ПВЗ.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h3>Проверьте печать</h3>
+          <p>Запустите <b>WB_Stickers.exe</b>, убедитесь что выбран ваш термопринтер и размер ленты, и нажмите <b>«Пробная печать»</b>.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h3>Принимайте товары</h3>
+          <p>Откройте обычную программу «WB ПВЗ» — стикеры ячеек начнут печататься автоматически при каждом скане.</p>
+        </div>
+      </div>
+
+      <div class="notice-box">
+        <div style="font-size:22px;">🛡️</div>
+        <div>
+          <h4>Подсказка про Windows SmartScreen при первом запуске</h4>
+          <p>
+            Поскольку программа бесплатная и распространяется с открытым исходным кодом без платной цифровой подписи, Windows 10/11 при первом запуске может показать синее окно <i>«Система Windows защитила ваш компьютер»</i>. Нажмите <b>«Подробнее» → «Выполнить в любом случае»</b>. Весь исходный код открыт и проверяется на <a href="https://github.com/tmcrypted/wb-cell" target="_blank" rel="noopener" style="text-decoration:underline; font-weight:600;">GitHub</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="container">
+      <div class="section-head">
+        <h2>Частые вопросы</h2>
+      </div>
+
+      <div class="faq-list">
+        <details>
+          <summary>Программа действительно полностью бесплатная?</summary>
+          <p>Да, на 100% бесплатна и открыта под лицензией MIT. Никаких подписок, скрытых платежей и ограничений по количеству этикеток.</p>
+        </details>
+        <details>
+          <summary>Какие принтеры поддерживаются?</summary>
+          <p>Любые термопринтеры этикеток с поддержкой языка TSPL, подключенные к Windows — в том числе популярные Xprinter XP-365B, XP-360B, XP-370B, TSC, Gprinter и аналоги.</p>
+        </details>
+        <details>
+          <summary>Работает ли на Windows 10 и Windows 11?</summary>
+          <p>Да, программа протестирована и полностью совместима с Windows 10 и Windows 11 (64-bit). Никаких дополнительных драйверов кроме стандартного драйвера вашего принтера не требуется.</p>
+        </details>
+        <details>
+          <summary>Что произойдет, если я закрою окно программы?</summary>
+          <p>Печать НЕ остановится — программа продолжит работать в фоне в системном трее Windows (маленькая фиолетовая иконка возле часов). Чтобы полностью выключить ее, нажмите правой кнопкой по иконке в трее → «Выход из агента».</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section style="padding-top: 12px;">
+    <div class="container">
+      <div class="cta-banner">
+        <h2>Готовы ускорить приемку на вашем ПВЗ?</h2>
+        <p>Скачайте свежий релиз WB ПВЗ Стикеры прямо с GitHub и попробуйте в работе.</p>
+        <a class="btn btn-white" href="https://github.com/tmcrypted/wb-cell/releases/latest/download/WB_Stickers.exe">
+          ⬇ Скачать бесплатно для Windows 10/11
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container">
+    WB ПВЗ Стикеры • Лицензия MIT • Исходный код и релизы на
+    <a href="https://github.com/tmcrypted/wb-cell" target="_blank" rel="noopener">GitHub (tmcrypted/wb-cell)</a>
+  </div>
+</footer>
+
+<script>
+  function setSize(size, btn) {
+    document.querySelectorAll('.size-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const st = document.getElementById('demo-sticker');
+    if (size === '40x30') {
+      st.classList.add('compact');
+    } else {
+      st.classList.remove('compact');
+    }
+    updateDemoCell(document.getElementById('cell-input').value);
+  }
+
+  function updateDemoCell(val) {
+    const clean = (val || '').trim() || '82';
+    const numEl = document.getElementById('demo-num');
+    const isCompact = document.getElementById('demo-sticker').classList.contains('compact');
+    numEl.textContent = clean;
+    if (clean.length <= 2) {
+      numEl.style.fontSize = isCompact ? '72px' : '92px';
+    } else if (clean.length === 3) {
+      numEl.style.fontSize = isCompact ? '58px' : '78px';
+    } else if (clean.length <= 5) {
+      numEl.style.fontSize = isCompact ? '44px' : '58px';
+    } else {
+      numEl.style.fontSize = isCompact ? '32px' : '42px';
+    }
+  }
+
+  // Показываем актуальную дату на демо-стикере
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  document.getElementById('demo-date').textContent =
+    `${pad(now.getDate())}.${pad(now.getMonth()+1)}.${now.getFullYear()}   ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+</script>
+
+</body>
+</html>

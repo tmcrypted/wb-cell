@@ -53,6 +53,15 @@ func NewAllocator(dbPath string) *Allocator {
 	}
 }
 
+func (a *Allocator) SetDBPath(path string) {
+	if path == "" {
+		return
+	}
+	a.mu.Lock()
+	a.dbPath = path
+	a.mu.Unlock()
+}
+
 // DecodeFlowerQR декодирует WB QR-код цветка (например, *CdC8qaon, *DK+a7pNF или *DZ67New3) в 11-значный shk_code
 func DecodeFlowerQR(code string) (int64, string, bool) {
 	s := strings.TrimSpace(code)

@@ -1,30 +1,15 @@
-# Compiled binaries
+# Личные настройки и токены (НЕ публиковать в Git!)
+config.json
+scans_history.db
+.agent_port
+ui_profile/
+
+# Собранные бинарники и релизы
 *.exe
 *.exe~
-*.dll
-*.so
-*.dylib
+dist/
 
-# Local SQLite databases & runtime data
-*.db
-*.db-shm
-*.db-wal
-*.sqlite
-
-# Local configuration (contains runtime wb_auth_token; use config.example.json)
-config.json
-
-# Scratch / local debug utilities
-scratch/
+# Временные файлы и тестовые изображения
 test_sample.png
-cmd/check_*/
-cmd/inspect_*/
-cmd/test_*/
-
-# Logs & temporary files
+scratch/
 *.log
-*.tmp
-__pycache__/
-*.pyc
-.DS_Store
-Thumbs.db

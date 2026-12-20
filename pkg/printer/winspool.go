@@ -7,15 +7,15 @@ import (
 )
 
 var (
-	winspool         = syscall.NewLazyDLL("winspool.drv")
-	procOpenPrinter  = winspool.NewProc("OpenPrinterW")
-	procClosePrinter = winspool.NewProc("ClosePrinter")
-	procStartDoc     = winspool.NewProc("StartDocPrinterW")
-	procEndDoc       = winspool.NewProc("EndDocPrinter")
-	procStartPage    = winspool.NewProc("StartPagePrinter")
-	procEndPage      = winspool.NewProc("EndPagePrinter")
-	procWritePrinter = winspool.NewProc("WritePrinter")
-	procEnumPrinters = winspool.NewProc("EnumPrintersW")
+	winspool          = syscall.NewLazyDLL("winspool.drv")
+	procOpenPrinter   = winspool.NewProc("OpenPrinterW")
+	procClosePrinter  = winspool.NewProc("ClosePrinter")
+	procStartDoc      = winspool.NewProc("StartDocPrinterW")
+	procEndDoc        = winspool.NewProc("EndDocPrinter")
+	procStartPage     = winspool.NewProc("StartPagePrinter")
+	procEndPage       = winspool.NewProc("EndPagePrinter")
+	procWritePrinter  = winspool.NewProc("WritePrinter")
+	procEnumPrinters  = winspool.NewProc("EnumPrintersW")
 )
 
 type DOC_INFO_1 struct {

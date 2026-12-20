@@ -3,545 +3,1202 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WB ПВЗ — Агент автопечати и спец-диапазонов ячеек</title>
+  <title>WB ПВЗ — Печать стикеров</title>
+  <link rel="icon" type="image/png" href="/icon.png">
   <style>
     :root {
       --wb-purple: #cb11ab;
-      --wb-dark-purple: #481173;
-      --bg: #f5f6f8;
+      --wb-purple-hover: #ad0d91;
+      --wb-dark: #481173;
+      --wb-soft: #fdf2f8;
+      --wb-soft-border: #f5d0fe;
+      --bg: #f3f4f8;
+      --sidebar-bg: #ffffff;
       --card-bg: #ffffff;
-      --text: #1b1f24;
+      --text: #111827;
       --text-muted: #6b7280;
       --border: #e5e7eb;
       --success: #10b981;
+      --success-bg: #d1fae5;
+      --success-text: #065f46;
       --warning: #f59e0b;
+      --warning-bg: #fef3c7;
+      --warning-text: #92400e;
       --danger: #ef4444;
+      --danger-bg: #fee2e2;
+      --danger-text: #991b1b;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(17, 24, 39, 0.04);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
-    body { background-color: var(--bg); color: var(--text); padding: 20px; }
-    .container { max-width: 1100px; margin: 0 auto; }
-    
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 18px 24px;
-      background: linear-gradient(135deg, var(--wb-purple), var(--wb-dark-purple));
-      color: #fff;
-      border-radius: 12px;
-      margin-bottom: 20px;
-      box-shadow: 0 4px 12px rgba(203, 17, 171, 0.25);
-    }
-    .header h1 { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-    .header .subtitle { font-size: 13px; opacity: 0.9; margin-top: 4px; }
 
-    /* Баннер активного спец-режима */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 248px;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 10px 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--wb-purple), var(--wb-dark));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 4px 10px rgba(203, 17, 171, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: #374151;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .nav-item:hover {
+      background: #f3f4f6;
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      background: var(--wb-soft);
+      color: var(--wb-purple);
+      font-weight: 600;
+    }
+
+    .nav-icon {
+      font-size: 17px;
+      width: 22px;
+      text-align: center;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tray-hint {
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    /* Main area */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: 64px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 26px;
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .topbar h1 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 26px 32px;
+    }
+
+    .tab-pane {
+      display: none;
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    /* Range Active Banner */
     .range-banner {
       display: none;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 20px;
-      background: #fdf2f8;
+      padding: 14px 18px;
+      background: var(--wb-soft);
       border: 2px solid var(--wb-purple);
-      border-radius: 12px;
-      margin-bottom: 20px;
+      border-radius: var(--radius);
+      margin-bottom: 18px;
       animation: pulse 1.8s infinite;
     }
+
     @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(203, 17, 171, 0.4); }
+      0% { box-shadow: 0 0 0 0 rgba(203, 17, 171, 0.35); }
       70% { box-shadow: 0 0 0 10px rgba(203, 17, 171, 0); }
       100% { box-shadow: 0 0 0 0 rgba(203, 17, 171, 0); }
     }
 
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
-    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    /* Stat cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 960px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Grids & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .grid-preview {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2, .grid-preview { grid-template-columns: 1fr; }
+    }
 
     .card {
       background: var(--card-bg);
-      border-radius: 12px;
-      padding: 20px;
       border: 1px solid var(--border);
-      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
     }
-    .card-title { font-size: 16px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
 
-    .status-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
-    .status-row:last-child { border-bottom: none; }
-    .status-label { font-size: 14px; color: var(--text-muted); }
-    .status-val { font-size: 14px; font-weight: 600; }
+    .grid-2 .card, .grid-preview .card {
+      margin-bottom: 0;
+    }
 
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Badges */
     .badge {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       padding: 4px 10px;
-      border-radius: 20px;
+      border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
+      white-space: nowrap;
     }
-    .badge-success { background: #d1fae5; color: #065f46; }
-    .badge-warning { background: #fef3c7; color: #92400e; }
-    .badge-danger { background: #fee2e2; color: #991b1b; }
+
+    .badge-success { background: var(--success-bg); color: var(--success-text); }
+    .badge-warning { background: var(--warning-bg); color: var(--warning-text); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger-text); }
     .badge-purple { background: #f3e8ff; color: #6b21a8; }
 
+    /* Buttons */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 9px 16px;
+      gap: 7px;
+      padding: 9px 15px;
       font-size: 13px;
       font-weight: 600;
-      border-radius: 8px;
-      border: none;
+      border-radius: 9px;
+      border: 1px solid transparent;
       cursor: pointer;
-      transition: 0.2s;
+      transition: all 0.15s ease;
+      white-space: nowrap;
     }
+
+    .btn:active { transform: scale(0.98); }
     .btn-primary { background: var(--wb-purple); color: #fff; }
-    .btn-primary:hover { background: #a80c8d; }
+    .btn-primary:hover { background: var(--wb-purple-hover); }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover { background: #15803d; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-danger:hover { background: #dc2626; }
-    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
-    .btn-outline:hover { background: #f3f4f6; }
-    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover { background: #f9fafb; border-color: #d1d5db; }
+    .btn-ghost-danger { background: transparent; border-color: #fecaca; color: #b91c1c; }
+    .btn-ghost-danger:hover { background: #fef2f2; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 7px; }
+    .btn-lg { padding: 12px 20px; font-size: 14px; }
 
-    .form-group { margin-bottom: 12px; }
-    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-muted); }
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #d1d5db;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    input:checked + .slider { background-color: var(--wb-purple); }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    /* Forms */
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
     .form-control {
       width: 100%;
       padding: 9px 12px;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 9px;
       font-size: 14px;
+      color: var(--text);
+      background: #fff;
       outline: none;
+      transition: border-color 0.15s;
     }
+
     .form-control:focus { border-color: var(--wb-purple); }
 
-    .table-container { overflow-x: auto; margin-top: 10px; max-height: 400px; }
-    table { width: 100%; border-collapse: collapse; text-align: left; }
-    th { padding: 10px 12px; font-size: 12px; color: var(--text-muted); border-bottom: 2px solid var(--border); position: sticky; top: 0; background: #fff; }
-    td { padding: 12px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    tr:hover { background: #f9fafb; }
-
-    .cell-tag {
-      display: inline-block;
-      padding: 6px 12px;
-      background: #f3e8ff;
-      color: #6b21a8;
-      border-radius: 6px;
-      font-weight: 700;
-      font-size: 16px;
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
     }
 
-    .preview-box { text-align: center; padding: 15px; background: #fafafa; border-radius: 8px; border: 1px dashed var(--border); }
-    .preview-box img { max-width: 240px; border: 1px solid #ccc; box-shadow: 0 4px 8px rgba(0,0,0,0.1); border-radius: 4px; }
+    .setting-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .setting-row:first-child { padding-top: 0; }
+    .setting-title { font-size: 14px; font-weight: 600; }
+    .setting-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
-    .range-card {
+    /* Preview box */
+    .preview-box {
+      text-align: center;
+      padding: 18px;
+      background: #f9fafb;
+      border-radius: 10px;
+      border: 1px dashed #d1d5db;
+    }
+
+    .preview-box img {
+      max-width: 230px;
+      width: 100%;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+      background: #fff;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 360px;
+    }
+
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th {
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: #fff;
+    }
+    td {
+      padding: 11px 12px;
+      font-size: 13px;
+      border-bottom: 1px solid #f3f4f6;
+      vertical-align: middle;
+    }
+    tr:hover td { background: #fafafa; }
+
+    .cell-pill {
+      display: inline-block;
+      padding: 5px 11px;
+      background: #f3e8ff;
+      color: #6b21a8;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    /* Range cards */
+    .range-box {
       background: #faf5ff;
       border: 1px solid #e9d5ff;
-      border-radius: 10px;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .range-box.transfer {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    /* Logs terminal */
+    .log-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 12px;
+      line-height: 1.55;
       padding: 14px;
-      margin-bottom: 12px;
+      border-radius: 10px;
+      height: 320px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .mono-path {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #374151;
+      background: #f3f4f6;
+      padding: 6px 10px;
+      border-radius: 7px;
+      word-break: break-all;
+    }
+
+    /* Toast container */
+    .toast-container {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 9999;
+    }
+
+    .toast {
+      background: #111827;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      max-width: 380px;
+      animation: slideIn 0.2s ease;
+    }
+
+    .toast.success { background: #065f46; }
+    .toast.error { background: #991b1b; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
   </style>
 </head>
 <body>
 
-<div class="container">
-  <div class="header">
-    <div>
-      <h1>📦 WB ПВЗ — Печать стикеров & Спец-диапазоны</h1>
-      <div class="subtitle">Автопечать 58х40 / 40х30 мм при приемке + умное размещение обуви (600–699)</div>
+<div class="app-shell">
+  <!-- Боковое меню -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">WB</div>
+      <div>
+        <div class="brand-title">WB ПВЗ Стикеры</div>
+        <div class="brand-sub" id="app-version">Версия 2.0 • Win 10/11</div>
+      </div>
     </div>
-    <div style="display:flex; gap:10px;">
-      <button class="btn btn-primary" onclick="testPrint()" style="background:#fff; color:var(--wb-purple);">
-        🖨️ Пробная печать
+
+    <nav class="nav">
+      <button class="nav-item active" onclick="switchTab('home', this)">
+        <span class="nav-icon">🏠</span> Главная
+      </button>
+      <button class="nav-item" onclick="switchTab('manual', this)">
+        <span class="nav-icon">🖨️</span> Ручная печать
+      </button>
+      <button class="nav-item" onclick="switchTab('ranges', this)">
+        <span class="nav-icon">👟</span> Спец-диапазоны
+      </button>
+      <button class="nav-item" onclick="switchTab('settings', this)">
+        <span class="nav-icon">⚙️</span> Настройки и логи
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="tray-hint">
+        💡 <b>Фоновый режим:</b> закрытие окна не останавливает печать. Программа остается в трее Windows возле часов.
+      </div>
+      <button class="btn btn-ghost-danger btn-sm" onclick="shutdownAgent()">
+        ⏻ Завершить агента
       </button>
     </div>
-  </div>
+  </aside>
 
-  <!-- Плашка активного режима спец-диапазона -->
-  <div id="range-banner" class="range-banner">
-    <div style="display:flex; align-items:center; gap:12px;">
-      <span style="font-size:24px;">👟</span>
-      <div>
-        <div style="font-size:15px; font-weight:700; color:var(--wb-dark-purple);">
-          АКТИВЕН РЕЖИМ: <span id="banner-range-name">Обувь 600-699</span>
+  <!-- Основная область -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 id="page-title">Главная панель</h1>
+        <span id="top-watcher-badge" class="badge badge-warning">Подключение...</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-outline btn-sm" onclick="fetchAll()">🔄 Обновить</button>
+        <button class="btn btn-primary btn-sm" onclick="testPrint()">🖨️ Пробная печать</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- Плашка активного спец-диапазона (видна на всех вкладках) -->
+      <div id="range-banner" class="range-banner">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span style="font-size:24px;">👟</span>
+          <div>
+            <div style="font-size:15px; font-weight:700; color:var(--wb-dark);">
+              АКТИВЕН РЕЖИМ: <span id="banner-range-name">Обувь 600–699</span>
+            </div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
+              Отсканируйте ШК товара — он автоматически встанет в ячейку диапазона и напечатается стикер.
+            </div>
+          </div>
         </div>
-        <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-          Отсканируйте ШК коробки с обувью. Товар автоматически встанет в свободную ячейку диапазона или к другим заказам покупателя.
+        <button class="btn btn-danger btn-sm" onclick="cancelRange()">❌ Отменить</button>
+      </div>
+
+      <!-- ВКЛАДКА 1: ГЛАВНАЯ -->
+      <section id="tab-home" class="tab-pane active">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Автопечать при приемке</div>
+            <div class="stat-value">
+              <span id="auto-print-text" style="color:var(--success-text);">Включена</span>
+              <label class="switch">
+                <input type="checkbox" id="auto-print-toggle" checked onchange="toggleAutoPrint()">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">Напечатано за смену</div>
+            <div class="stat-value" style="color:var(--wb-purple);" id="printed-count">0 шт.</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">Размер этикетки</div>
+            <div class="stat-value" id="stat-label-size">58 × 40 мм</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">Автозагрузка Windows</div>
+            <div class="stat-value">
+              <span id="autostart-text" style="font-size:14px; color:var(--text-muted);">Выкл</span>
+              <label class="switch">
+                <input type="checkbox" id="autostart-toggle" onchange="toggleAutostart(this.checked)">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
-    <button class="btn btn-danger btn-sm" onclick="cancelRange()">❌ Отменить режим</button>
-  </div>
 
-  <div class="grid">
-    <!-- Статус и управление принтером -->
-    <div class="card">
-      <div class="card-title">
-        <span>Статус системы</span>
-        <button class="btn btn-outline btn-sm" onclick="fetchStatus()">🔄 Обновить</button>
-      </div>
+        <div class="grid-preview">
+          <!-- Быстрая настройка принтера и превью -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Принтер и этикетка</div>
+            </div>
 
-      <div class="status-row">
-        <span class="status-label">Мониторинг базы WB:</span>
-        <span id="watcher-status" class="status-val badge badge-success">Загрузка...</span>
-      </div>
+            <div class="form-group">
+              <label>Термопринтер (Windows)</label>
+              <div style="display:flex; gap:8px;">
+                <select id="printer-select" class="form-control"></select>
+                <button class="btn btn-primary btn-sm" onclick="savePrinter()">Ок</button>
+              </div>
+            </div>
 
-      <div class="status-row" style="align-items: flex-start; flex-direction: column; gap: 4px;">
-        <span class="status-label">База данных WB ПВЗ:</span>
-        <span id="db-path" style="font-size: 11px; word-break: break-all; color: #4b5563; font-family: Consolas, monospace; background: #f3f4f6; padding: 4px 8px; border-radius: 4px; width: 100%;">Загрузка...</span>
-      </div>
+            <div class="form-group">
+              <label>Размер термоленты</label>
+              <select id="label-size-select" class="form-control" onchange="changeLabelSize(this.value)">
+                <option value="58x40">58 × 40 мм (Стандарт)</option>
+                <option value="40x30">40 × 30 мм (Компакт)</option>
+              </select>
+            </div>
 
-      <div class="status-row">
-        <span class="status-label">Автопечать при обычной приемке:</span>
-        <div>
-          <span id="auto-print-status" class="badge badge-success">ВКЛ</span>
-          <button class="btn btn-outline btn-sm" style="margin-left:8px;" onclick="toggleAutoPrint()">Переключить</button>
+            <div class="preview-box" style="margin-top:12px;">
+              <img id="preview-img" src="/api/preview?cell=82" alt="Превью стикера">
+              <div id="layout-desc" style="font-size:11px; color:var(--text-muted); margin-top:8px;">
+                Крупный номер ячейки + дата и время
+              </div>
+            </div>
+          </div>
+
+          <!-- Журнал принятых товаров -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Последние принятые товары</div>
+              <button class="btn btn-outline btn-sm" onclick="fetchHistory()">Обновить</button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Время</th>
+                    <th>Ячейка</th>
+                    <th>Штрихкод</th>
+                    <th>Товар</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  <tr>
+                    <td colspan="5" style="text-align:center; color:var(--text-muted); padding:36px;">
+                      Ожидание сканирования товаров в программе WB ПВЗ...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div class="status-row">
-        <span class="status-label">Напечатано за сессию:</span>
-        <span id="printed-count" class="status-val" style="font-size:18px; color:var(--wb-purple);">0 шт.</span>
-      </div>
+      <!-- ВКЛАДКА 2: РУЧНАЯ ПЕЧАТЬ -->
+      <section id="tab-manual" class="tab-pane">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Печать стикера вручную</div>
+            </div>
+            <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">
+              Удобно, если наклейка замялась, отклеилась или нужно быстро распечатать номер любой ячейки.
+            </p>
 
-      <div style="margin-top: 18px;">
-        <label style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:var(--text-muted);">Принтер этикеток (Windows):</label>
-        <div style="display:flex; gap:10px;">
-          <select id="printer-select" class="form-control"></select>
-          <button class="btn btn-primary" onclick="savePrinter()">Сохранить</button>
+            <div class="form-group">
+              <label>Номер ячейки *</label>
+              <input type="text" id="manual-cell" class="form-control" placeholder="Например: 82 или 605" oninput="updateManualPreview(this.value)" onkeydown="if(event.key==='Enter') manualPrint()">
+            </div>
+
+            <div class="form-group">
+              <label>Штрихкод (необязательно, для журнала)</label>
+              <input type="text" id="manual-barcode" class="form-control" placeholder="Например: 2048661157655">
+            </div>
+
+            <div class="form-group">
+              <label>Комментарий / название товара (необязательно)</label>
+              <input type="text" id="manual-title" class="form-control" placeholder="Например: Кроссовки (повтор)">
+            </div>
+
+            <button class="btn btn-primary btn-lg" style="width:100%; margin-top:6px;" onclick="manualPrint()">
+              🖨️ Распечатать стикер сейчас
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Предпросмотр этикетки</div>
+            </div>
+            <div class="preview-box" style="padding:28px;">
+              <img id="manual-preview-img" src="/api/preview?cell=82" alt="Превью ручной этикетки" style="max-width:280px;">
+            </div>
+            <div style="font-size:12px; color:var(--text-muted); text-align:center; margin-top:12px;">
+              Шрифт автоматически подбирается под длину номера ячейки.
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div style="margin-top: 14px;">
-        <label style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:var(--text-muted);">Размер этикеток (термолента):</label>
-        <div>
-          <select id="label-size-select" class="form-control" onchange="changeLabelSize(this.value)">
-            <option value="58x40">58 × 40 мм (Стандартный)</option>
-            <option value="40x30">40 × 30 мм (Компактный)</option>
-          </select>
-        </div>
-      </div>
-    </div>
+      <!-- ВКЛАДКА 3: СПЕЦ-ДИАПАЗОНЫ -->
+      <section id="tab-ranges" class="tab-pane">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">👟 Зона обуви и КГТ (600–699)</div>
+              <span class="badge badge-purple">Умный столбик</span>
+            </div>
 
-    <!-- Спец-диапазоны ячеек (Обувь / КГТ) -->
-    <div class="card">
-      <div class="card-title">
-        <span>👟 Спец-диапазоны (Обувь / Столбик)</span>
-        <span class="badge badge-purple">КГТ Зона</span>
-      </div>
+            <div class="range-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <strong style="font-size:14px; color:var(--wb-dark);">📥 1. Приемка обуви из доставки</strong>
+                <span class="badge badge-purple">600_699</span>
+              </div>
+              <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+                Для непринятых товаров из коробки поставки. Автоматически назначает ячейку 600–699 или подкладывает к заказам того же покупателя.
+              </p>
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <button class="btn btn-primary btn-sm" onclick="activateRange('600_699')">⚡ Включить приемку</button>
+                <button class="btn btn-outline btn-sm" onclick="printControlSticker('600_699')">🖨️ QR-стикер (600_699)</button>
+              </div>
+            </div>
 
-      <div class="range-card" style="margin-bottom:12px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <strong style="font-size:14px; color:var(--wb-dark-purple);">📥 1. Приемка обуви из доставки (600–699)</strong>
-          <span class="badge badge-purple">Код: 600_699</span>
-        </div>
-        <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
-          Для <b>непринятых товаров</b> из коробки поставки. Товар регистрируется на сервере WB в ячейку 600–699 (столбик клиента).
-        </p>
-        <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button class="btn btn-primary btn-sm" onclick="activateRange('600_699')">
-            ⚡ Включить приемку
-          </button>
-          <button class="btn btn-outline btn-sm" onclick="printControlSticker('600_699')">
-            🖨️ Распечатать QR (600_699)
-          </button>
-        </div>
-      </div>
+            <div class="range-box transfer" style="margin-bottom:0;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <strong style="font-size:14px; color:#166534;">🔄 2. Перенос уже принятых товаров</strong>
+                <span class="badge badge-success">600_699_000</span>
+              </div>
+              <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+                Переносит принятый товар в столбик 600–699 на сервере WB и печатает новую этикетку только после подтверждения сервером.
+              </p>
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <button class="btn btn-success btn-sm" onclick="activateRange('600_699_000')">⚡ Включить перенос</button>
+                <button class="btn btn-outline btn-sm" onclick="printControlSticker('600_699_000')">🖨️ QR-стикер (600_699_000)</button>
+                <button class="btn btn-danger btn-sm" onclick="printControlSticker('25825')">🖨️ QR отмены (25825)</button>
+              </div>
+            </div>
+          </div>
 
-      <div class="range-card" style="background:#f0fdf4; border-color:#bbf7d0;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <strong style="font-size:14px; color:#166534;">🔄 2. Перенос обуви в столбик (600–699)</strong>
-          <span class="badge badge-success">Код: 600_699_000</span>
-        </div>
-        <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
-          Для <b>уже принятых товаров</b> на складе. Отправляет запрос переноса на сервер WB и печатает новый стикер <b>только после 100% подтверждения</b> сервером.
-        </p>
-        <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button class="btn btn-primary btn-sm" style="background:#16a34a;" onclick="activateRange('600_699_000')">
-            ⚡ Включить перенос
-          </button>
-          <button class="btn btn-outline btn-sm" onclick="printControlSticker('600_699_000')">
-            🖨️ Распечатать QR (600_699_000)
-          </button>
-          <button class="btn btn-danger btn-sm" onclick="printControlSticker('25825')">
-            🖨️ QR отмены (25825)
-          </button>
-        </div>
-      </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🔑 Авторизация WB ПВЗ</div>
+              <span id="token-status" class="badge badge-warning">Проверка...</span>
+            </div>
+            <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
+              Для обычной автопечати стикеров токен <b>не нужен</b>. Он используется только для спец-диапазонов (600–699) и обычно определяется автоматически из открытого приложения WB ПВЗ.
+            </p>
 
-      <!-- Авторизация WB для спец-приемки -->
-      <div style="margin-top:16px; border-top:1px solid var(--border); padding-top:14px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <label style="font-size:13px; font-weight:600; color:var(--text-muted);">Токен WB (x-token):</label>
-          <span id="token-status" class="badge badge-warning">Определение...</span>
-        </div>
-        <div style="display:flex; gap:8px; margin-bottom:8px;">
-          <input type="password" id="wb-token-input" class="form-control" placeholder="Вручную или нажмите 'Авто-определение'">
-          <button class="btn btn-outline" onclick="saveToken()">Сохранить</button>
-          <button class="btn btn-primary" onclick="autoDetectToken()" title="Автоматически взять свежий токен из запущенного приложения WB PVZ">
-            ⚡ Авто-токен из WB
-          </button>
-        </div>
-        <div style="font-size:11px; color:var(--text-muted);">
-          ✨ По умолчанию агент <b>сам берет токен из памяти WB_PVZ.exe</b>. Ручной ввод нужен только как резерв.
-        </div>
-      </div>
-    </div>
-  </div>
+            <div class="form-group">
+              <label>Резервный ввод токена (x-token)</label>
+              <input type="password" id="wb-token-input" class="form-control" placeholder="Вставьте x-token или нажмите «Авто-токен»">
+            </div>
 
-  <!-- Макет этикетки и журнал -->
-  <div class="grid" style="grid-template-columns: 280px 1fr;">
-    <div class="card">
-      <div class="card-title" id="layout-title">Макет этикетки</div>
-      <div class="preview-box">
-        <img id="preview-img" src="/api/preview?cell=82" alt="Превью этикетки">
-      </div>
-      <div id="layout-desc" style="font-size:12px; color:var(--text-muted); margin-top:10px; text-align:center;">
-        Крупный номер ячейки + дата/время (без ШК)
-      </div>
-    </div>
+            <div style="display:flex; gap:10px;">
+              <button class="btn btn-primary" onclick="autoDetectToken()">⚡ Авто-токен из WB ПВЗ</button>
+              <button class="btn btn-outline" onclick="saveToken()">Сохранить вручную</button>
+            </div>
+          </div>
+        </div>
+      </section>
 
-    <div class="card">
-      <div class="card-title">
-        <span>Журнал принятых товаров</span>
-        <button class="btn btn-outline btn-sm" onclick="fetchHistory()">Обновить</button>
-      </div>
+      <!-- ВКЛАДКА 4: НАСТРОЙКИ И ЛОГИ -->
+      <section id="tab-settings" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Системные настройки Windows</div>
+          </div>
 
-      <div class="table-container">
-        <table>
-          <thead>
-            <tr>
-              <th>Время</th>
-              <th>Ячейка</th>
-              <th>Штрихкод / Скан</th>
-              <th>Товар</th>
-              <th>Действие</th>
-            </tr>
-          </thead>
-          <tbody id="history-tbody">
-            <tr>
-              <td colspan="5" style="text-align:center; color:var(--text-muted); padding:30px;">
-                Ожидание сканирования товаров в приложении WB ПВЗ...
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Автозагрузка вместе с Windows</div>
+              <div class="setting-desc">Агент будет запускаться автоматически в системном трее при включении ПК (Windows 10 и 11).</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="settings-autostart-toggle" onchange="toggleAutostart(this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div style="width:100%;">
+              <div class="setting-title" style="margin-bottom:6px;">Путь к базе данных WB ПВЗ</div>
+              <div class="mono-path" id="db-path">Определение...</div>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div style="width:100%;">
+              <div class="setting-title" style="margin-bottom:6px;">Папка настроек и истории (config.json, scans_history.db)</div>
+              <div class="mono-path" id="data-dir">Определение...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Журнал работы агента (вместо черной консоли)</div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-outline btn-sm" onclick="copyLogs()">📋 Копировать</button>
+              <button class="btn btn-outline btn-sm" onclick="clearLogs()">🧹 Очистить</button>
+            </div>
+          </div>
+          <div id="log-box" class="log-box">Загрузка журнала...</div>
+        </div>
+      </section>
+    </main>
   </div>
 </div>
 
+<div class="toast-container" id="toast-container"></div>
+
 <script>
   let currentLabelSize = '58x40';
+  let activeTab = 'home';
+
+  const tabTitles = {
+    home: 'Главная панель',
+    manual: 'Ручная печать стикеров',
+    ranges: 'Спец-диапазоны (Обувь / КГТ)',
+    settings: 'Настройки и журнал работы'
+  };
+
+  function switchTab(tabId, btnEl) {
+    activeTab = tabId;
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    const pane = document.getElementById('tab-' + tabId);
+    if (pane) pane.classList.add('active');
+    if (btnEl) btnEl.classList.add('active');
+    document.getElementById('page-title').textContent = tabTitles[tabId] || 'WB ПВЗ Стикеры';
+    if (tabId === 'settings') fetchLogs();
+  }
+
+  function showToast(msg, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const el = document.createElement('div');
+    el.className = 'toast ' + type;
+    const icon = type === 'success' ? '✅' : (type === 'error' ? '❌' : 'ℹ️');
+    el.textContent = icon + ' ' + msg;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.25s';
+      setTimeout(() => el.remove(), 260);
+    }, 3200);
+  }
 
   async function fetchStatus() {
     try {
       const res = await fetch('/api/status');
       const data = await res.json();
-      
-      const wEl = document.getElementById('watcher-status');
-      wEl.textContent = data.watcher_status;
-      if (data.watcher_status.includes("Активен")) {
-        wEl.className = "status-val badge badge-success";
-      } else {
-        wEl.className = "status-val badge badge-warning";
+
+      // Топ-бейдж статуса WB ПВЗ
+      const badge = document.getElementById('top-watcher-badge');
+      badge.textContent = data.watcher_status || 'Неизвестно';
+      badge.className = (data.watcher_status || '').includes('Активен')
+        ? 'badge badge-success'
+        : 'badge badge-warning';
+
+      // Автопечать
+      const autoToggle = document.getElementById('auto-print-toggle');
+      const autoText = document.getElementById('auto-print-text');
+      autoToggle.checked = !!data.auto_print;
+      autoText.textContent = data.auto_print ? 'Включена' : 'Отключена';
+      autoText.style.color = data.auto_print ? 'var(--success-text)' : 'var(--warning-text)';
+
+      // Автозагрузка
+      const as1 = document.getElementById('autostart-toggle');
+      const as2 = document.getElementById('settings-autostart-toggle');
+      const asText = document.getElementById('autostart-text');
+      if (as1) as1.checked = !!data.autostart;
+      if (as2) as2.checked = !!data.autostart;
+      if (asText) {
+        asText.textContent = data.autostart ? 'Включена' : 'Выкл';
+        asText.style.color = data.autostart ? 'var(--success-text)' : 'var(--text-muted)';
       }
 
-      const aEl = document.getElementById('auto-print-status');
-      if (data.auto_print) {
-        aEl.textContent = "ВКЛ";
-        aEl.className = "badge badge-success";
-      } else {
-        aEl.textContent = "ВЫКЛ";
-        aEl.className = "badge badge-warning";
-      }
-
-      document.getElementById('printed-count').textContent = data.printed_count + " шт.";
-
-      const dbEl = document.getElementById('db-path');
-      if (dbEl) {
-        dbEl.textContent = data.db_path || 'Автоопределение базы...';
+      // Счетчик и пути
+      document.getElementById('printed-count').textContent = (data.printed_count || 0) + ' шт.';
+      document.getElementById('db-path').textContent = data.db_path || 'Автоопределение...';
+      document.getElementById('data-dir').textContent = data.data_dir || 'Локальная папка';
+      if (data.version) {
+        document.getElementById('app-version').textContent = 'Версия ' + data.version + ' • Win 10/11';
       }
 
       // Баннер спец-диапазона
       const banner = document.getElementById('range-banner');
       if (data.active_range) {
         banner.style.display = 'flex';
-        document.getElementById('banner-range-name').textContent = data.active_range.name + ' (' + data.active_range.min_cell + '–' + data.active_range.max_cell + ')';
+        document.getElementById('banner-range-name').textContent =
+          data.active_range.name + ' (' + data.active_range.min_cell + '–' + data.active_range.max_cell + ')';
       } else {
         banner.style.display = 'none';
       }
 
-      // Статус токена
+      // Токен
       const tEl = document.getElementById('token-status');
       if (data.has_token) {
-        const src = data.token_source ? data.token_source : 'Активен';
-        tEl.textContent = '✅ ' + src + ' (' + data.token_mask + ')';
+        tEl.textContent = '✅ ' + (data.token_source || 'Активен') + ' (' + data.token_mask + ')';
         tEl.className = 'badge badge-success';
       } else {
-        tEl.textContent = '⚠️ Не найден (откройте WB PVZ)';
+        tEl.textContent = '⚠️ Не найден (откройте WB ПВЗ)';
         tEl.className = 'badge badge-warning';
       }
 
+      // Размер ленты
       if (data.label_size && data.label_size !== currentLabelSize) {
         currentLabelSize = data.label_size;
         const sizeSelect = document.getElementById('label-size-select');
         if (sizeSelect) sizeSelect.value = data.label_size;
-        updateLayoutBadge();
+        updateSizeUI();
+      } else {
+        updateSizeUI();
       }
-    } catch(e) { console.error(e); }
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  function updateSizeUI() {
+    const statEl = document.getElementById('stat-label-size');
+    const descEl = document.getElementById('layout-desc');
+    if (currentLabelSize === '40x30') {
+      if (statEl) statEl.textContent = '40 × 30 мм';
+      if (descEl) descEl.textContent = 'Компактная этикетка 40×30 мм';
+    } else {
+      if (statEl) statEl.textContent = '58 × 40 мм';
+      if (descEl) descEl.textContent = 'Стандартная этикетка 58×40 мм';
+    }
   }
 
   async function changeLabelSize(val) {
     currentLabelSize = val;
-    updateLayoutBadge();
+    updateSizeUI();
     updatePreview('82');
-
+    updateManualPreview(document.getElementById('manual-cell').value || '82');
     try {
       await fetch('/api/save_label_size', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({label_size: val})
       });
-    } catch(e) { console.error('Ошибка сохранения размера этикетки:', e); }
-  }
-
-  function updateLayoutBadge() {
-    const titleEl = document.getElementById('layout-title');
-    const descEl = document.getElementById('layout-desc');
-    if (titleEl && descEl) {
-      if (currentLabelSize === '40x30') {
-        titleEl.textContent = 'Макет 40 × 30 мм';
-        descEl.textContent = 'Компактный размер: крупная ячейка + дата/время';
-      } else {
-        titleEl.textContent = 'Макет 58 × 40 мм';
-        descEl.textContent = 'Стандартный размер: крупная ячейка + дата/время';
-      }
+      showToast('Размер этикетки изменен на ' + val.replace('x', ' × ') + ' мм', 'success');
+    } catch (e) {
+      showToast('Не удалось сохранить размер', 'error');
     }
   }
 
-  function updatePreview(val) {
-    const cell = (val || '').trim() || '82';
+  function updatePreview(cell) {
     const img = document.getElementById('preview-img');
     if (img) {
-      img.src = '/api/preview?cell=' + encodeURIComponent(cell) + '&size=' + encodeURIComponent(currentLabelSize) + '&t=' + Date.now();
+      img.src = '/api/preview?cell=' + encodeURIComponent(cell || '82') + '&size=' + encodeURIComponent(currentLabelSize) + '&t=' + Date.now();
+    }
+  }
+
+  function updateManualPreview(cell) {
+    const img = document.getElementById('manual-preview-img');
+    if (img) {
+      img.src = '/api/preview?cell=' + encodeURIComponent((cell || '').trim() || '82') + '&size=' + encodeURIComponent(currentLabelSize) + '&t=' + Date.now();
     }
   }
 
   async function fetchPrinters() {
     try {
-      const res = await fetch('/api/printers');
-      const printers = await res.json();
-      const statusRes = await fetch('/api/status');
-      const statusData = await statusRes.json();
-
+      const [prRes, stRes] = await Promise.all([fetch('/api/printers'), fetch('/api/status')]);
+      const printers = await prRes.json();
+      const status = await stRes.json();
       const sel = document.getElementById('printer-select');
       sel.innerHTML = '';
       printers.forEach(p => {
         const opt = document.createElement('option');
         opt.value = p;
         opt.textContent = p;
-        if (p === statusData.printer_name) opt.selected = true;
+        if (p === status.printer_name) opt.selected = true;
         sel.appendChild(opt);
       });
-    } catch(e) { console.error(e); }
+    } catch (e) {
+      console.error(e);
+    }
   }
 
   async function savePrinter() {
     const sel = document.getElementById('printer-select');
-    await fetch('/api/save_printer', {
+    const res = await fetch('/api/save_printer', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({printer_name: sel.value})
     });
-    alert('Принтер сохранен: ' + sel.value);
-    fetchStatus();
+    if (res.ok) {
+      showToast('Принтер сохранен: ' + sel.value, 'success');
+      fetchStatus();
+    } else {
+      showToast('Ошибка сохранения принтера', 'error');
+    }
   }
 
   async function toggleAutoPrint() {
-    await fetch('/api/toggle_auto', { method: 'POST' });
-    fetchStatus();
+    const res = await fetch('/api/toggle_auto', { method: 'POST' });
+    if (res.ok) {
+      const data = await res.json();
+      showToast(data.auto_print ? 'Автопечать включена' : 'Автопечать поставлена на паузу', 'success');
+      fetchStatus();
+    }
+  }
+
+  async function toggleAutostart(enabled) {
+    try {
+      const res = await fetch('/api/autostart', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({enabled: !!enabled})
+      });
+      if (res.ok) {
+        const data = await res.json();
+        showToast(data.autostart ? 'Добавлено в автозагрузку Windows' : 'Убрано из автозагрузки Windows', 'success');
+        fetchStatus();
+      } else {
+        showToast('Не удалось изменить автозагрузку', 'error');
+      }
+    } catch (e) {
+      showToast('Ошибка настройки автозагрузки', 'error');
+    }
   }
 
   async function testPrint() {
     try {
       const res = await fetch('/api/test', { method: 'POST' });
       if (res.ok) {
-        alert('Тестовая этикетка (' + currentLabelSize + ' мм) отправлена на принтер!');
+        showToast('Тестовая этикетка отправлена на принтер!', 'success');
         fetchStatus();
         fetchHistory();
       } else {
-        const err = await res.text();
-        alert('Ошибка печати: ' + err);
+        showToast('Ошибка печати: ' + await res.text(), 'error');
       }
-    } catch(e) { alert('Ошибка связи с сервером: ' + e); }
+    } catch (e) {
+      showToast('Нет связи с агентом', 'error');
+    }
+  }
+
+  async function manualPrint() {
+    const cell = document.getElementById('manual-cell').value.trim();
+    const barcode = document.getElementById('manual-barcode').value.trim();
+    const title = document.getElementById('manual-title').value.trim();
+    if (!cell) {
+      showToast('Введите номер ячейки', 'error');
+      document.getElementById('manual-cell').focus();
+      return;
+    }
+    try {
+      const res = await fetch('/api/print', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({cell, barcode, item_title: title || 'Ручная печать'})
+      });
+      if (res.ok) {
+        showToast('Стикер ячейки ' + cell + ' отправлен на печать!', 'success');
+        fetchStatus();
+        fetchHistory();
+      } else {
+        showToast('Ошибка печати: ' + await res.text(), 'error');
+      }
+    } catch (e) {
+      showToast('Ошибка отправки на печать', 'error');
+    }
   }
 
   async function activateRange(code) {
     try {
       const res = await fetch('/api/range/activate?code=' + encodeURIComponent(code));
       if (res.ok) {
+        showToast('Спец-режим активирован!', 'success');
         fetchStatus();
       } else {
-        alert('Не удалось активировать диапазон');
+        showToast('Не удалось активировать режим', 'error');
       }
-    } catch(e) { alert('Ошибка: ' + e); }
+    } catch (e) { showToast('Ошибка активации', 'error'); }
   }
 
   async function cancelRange() {
     try {
       await fetch('/api/range/cancel');
+      showToast('Спец-режим отменен');
       fetchStatus();
-    } catch(e) { console.error(e); }
+    } catch (e) {}
   }
 
   async function printControlSticker(code) {
     try {
       const res = await fetch('/api/range/print_sticker?code=' + encodeURIComponent(code));
       if (res.ok) {
-        alert('Служебный стикер с QR-кодом [' + code + '] напечатан на термопринтере!');
+        showToast('QR-стикер [' + code + '] отправлен на печать!', 'success');
       } else {
-        const err = await res.text();
-        alert('Ошибка печати QR-стикера: ' + err);
+        showToast('Ошибка печати QR: ' + await res.text(), 'error');
       }
-    } catch(e) { alert('Ошибка: ' + e); }
+    } catch (e) { showToast('Ошибка связи', 'error'); }
   }
 
   async function saveToken() {
     const val = document.getElementById('wb-token-input').value.trim();
     if (!val) {
-      alert('Вставьте токен в поле');
+      showToast('Вставьте токен в поле', 'error');
       return;
     }
-    try {
-      const res = await fetch('/api/save_token', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({token: val})
-      });
-      if (res.ok) {
-        alert('Токен WB успешно сохранен в конфигурации!');
-        document.getElementById('wb-token-input').value = '';
-        fetchStatus();
-      } else {
-        alert('Ошибка сохранения токена');
-      }
-    } catch(e) { alert('Ошибка: ' + e); }
+    const res = await fetch('/api/save_token', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({token: val})
+    });
+    if (res.ok) {
+      document.getElementById('wb-token-input').value = '';
+      showToast('Токен сохранен', 'success');
+      fetchStatus();
+    } else {
+      showToast('Ошибка сохранения токена', 'error');
+    }
   }
 
   async function autoDetectToken() {
     try {
       const res = await fetch('/api/token/auto_detect');
-      const data = await res.json();
-      if (res.ok && data.success) {
-        alert('Успешно! Токен автоматически извлечен из памяти приложения WB PVZ (' + data.token_mask + ') и сохранен!');
+      if (res.ok) {
+        const data = await res.json();
+        showToast('Токен получен из WB ПВЗ (' + data.token_mask + ')', 'success');
         fetchStatus();
       } else {
-        alert('Не удалось автоматически найти токен в памяти WB_PVZ.exe. Убедитесь, что приложение WB PVZ запущено и сотрудник вошел в систему.');
+        showToast('Откройте приложение WB ПВЗ и войдите в аккаунт', 'error');
       }
-    } catch(e) {
-      alert('Ошибка при авто-определении токена: ' + e);
+    } catch (e) {
+      showToast('Ошибка авто-определения токена', 'error');
     }
   }
 
@@ -549,13 +1206,13 @@
     const res = await fetch('/api/reprint', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({uid: uid})
+      body: JSON.stringify({uid})
     });
     if (res.ok) {
-      alert('Повторная печать отправлена!');
+      showToast('Повторная печать отправлена!', 'success');
       fetchStatus();
     } else {
-      alert('Ошибка повторной печати');
+      showToast('Ошибка повторной печати', 'error');
     }
   }
 
@@ -564,42 +1221,83 @@
       const res = await fetch('/api/history');
       const items = await res.json();
       const tbody = document.getElementById('history-tbody');
-
       if (!items || items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:20px;">Пока нет отсканированных товаров</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:32px;">Пока нет отсканированных товаров</td></tr>';
         return;
       }
-
       tbody.innerHTML = items.map(item => {
         const d = new Date(item.accepted_at);
         const timeStr = d.toLocaleTimeString('ru-RU');
         return `
           <tr>
-            <td style="color:var(--text-muted);">${timeStr}</td>
-            <td><span class="cell-tag">${item.cell}</span></td>
+            <td style="color:var(--text-muted); white-space:nowrap;">${timeStr}</td>
+            <td><span class="cell-pill">${escapeHtml(item.cell)}</span></td>
             <td>
-              <div style="font-weight:600;">${item.barcode || '-'}</div>
-              <div style="font-size:11px; color:var(--text-muted);">${item.scanned_code ? 'скан: ' + item.scanned_code : ''}</div>
+              <div style="font-weight:600;">${escapeHtml(item.barcode || '—')}</div>
+              <div style="font-size:11px; color:var(--text-muted);">${item.scanned_code ? 'скан: ' + escapeHtml(item.scanned_code) : ''}</div>
             </td>
-            <td style="max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-              ${item.item_title || '<span style="color:#aaa;">без описания</span>'}
+            <td style="max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(item.item_title || '')}">
+              ${item.item_title ? escapeHtml(item.item_title) : '<span style="color:#9ca3af;">без описания</span>'}
             </td>
-            <td>
-              <button class="btn btn-outline btn-sm" onclick="reprint('${item.uid}')">🔁 Повторить</button>
+            <td style="text-align:right;">
+              <button class="btn btn-outline btn-sm" onclick="reprint('${escapeHtml(item.uid)}')">🔁 Повтор</button>
             </td>
           </tr>
         `;
       }).join('');
-    } catch(e) { console.error(e); }
+    } catch (e) { console.error(e); }
   }
 
-  fetchStatus();
-  fetchPrinters();
-  fetchHistory();
+  async function fetchLogs() {
+    try {
+      const res = await fetch('/api/logs');
+      const data = await res.json();
+      const box = document.getElementById('log-box');
+      const lines = data.lines || [];
+      box.textContent = lines.length ? lines.join('\n') : 'Журнал пока пуст.';
+      box.scrollTop = box.scrollHeight;
+    } catch (e) {}
+  }
+
+  async function clearLogs() {
+    await fetch('/api/logs/clear', { method: 'POST' });
+    fetchLogs();
+    showToast('Журнал очищен');
+  }
+
+  function copyLogs() {
+    const text = document.getElementById('log-box').textContent;
+    navigator.clipboard.writeText(text).then(() => showToast('Логи скопированы в буфер', 'success'));
+  }
+
+  async function shutdownAgent() {
+    if (!confirm('Полностью остановить фонового агента печати стикеров?')) return;
+    try {
+      await fetch('/api/shutdown', { method: 'POST' });
+      showToast('Агент завершает работу...');
+      setTimeout(() => window.close(), 400);
+    } catch (e) {
+      window.close();
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function fetchAll() {
+    fetchStatus();
+    fetchPrinters();
+    fetchHistory();
+    if (activeTab === 'settings') fetchLogs();
+  }
+
+  fetchAll();
   setInterval(() => {
     fetchStatus();
     fetchHistory();
-  }, 1500);
+    if (activeTab === 'settings') fetchLogs();
+  }, 1800);
 </script>
 
 </body>

@@ -52,18 +52,18 @@ type KBDLLHOOKSTRUCT struct {
 }
 
 type ScannerListener struct {
-	onScan            func(barcode string)
-	onRangeActivated  func(rng config.CellRange)
-	onRangeCancelled  func(reason string)
-	onItemScanInRange func(barcode string, rng config.CellRange)
-	ranges            []config.CellRange
-	activeRange       *config.CellRange
-	rangeTimeoutTimer *time.Timer
-	buffer            strings.Builder
-	lastCharTime      time.Time
-	mu                sync.Mutex
-	hookHandle        uintptr
-	silenceTimer      *time.Timer
+	onScan              func(barcode string)
+	onRangeActivated    func(rng config.CellRange)
+	onRangeCancelled    func(reason string)
+	onItemScanInRange   func(barcode string, rng config.CellRange)
+	ranges              []config.CellRange
+	activeRange         *config.CellRange
+	rangeTimeoutTimer   *time.Timer
+	buffer              strings.Builder
+	lastCharTime        time.Time
+	mu                  sync.Mutex
+	hookHandle          uintptr
+	silenceTimer        *time.Timer
 }
 
 var globalListener *ScannerListener

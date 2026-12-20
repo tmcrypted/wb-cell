@@ -11,11 +11,15 @@ import (
 	"syscall"
 	"time"
 	"wb_stickers/pkg/allocation"
+	"wb_stickers/pkg/autostart"
 	"wb_stickers/pkg/config"
+	"wb_stickers/pkg/desktop"
+	"wb_stickers/pkg/logger"
 	"wb_stickers/pkg/printer"
 	"wb_stickers/pkg/scanner"
 	"wb_stickers/pkg/server"
 	"wb_stickers/pkg/storage"
+	"wb_stickers/pkg/tray"
 	"wb_stickers/pkg/voice"
 	"wb_stickers/pkg/watcher"
 	"wb_stickers/pkg/wbapi"
@@ -23,15 +27,27 @@ import (
 )
 
 func main() {
-	fmt.Println("==============================================================")
-	fmt.Println("  📦 WB ПВЗ — Агент автопечати этикеток и спец-диапазонов ячеек")
-	fmt.Println("  Принтер: Xprinter XP-365B (TSPL RAW Spooler)")
-	fmt.Println("  Размеры: 58х40 мм / 40х30 мм (термолента)")
-	fmt.Println("  Спец-диапазоны: Умное размещение обуви (600–699 столбиком)")
-	fmt.Println("  Голосовое оповещение: Windows SAPI (оффлайн)")
-	fmt.Println("  База истории: scans_history.db (сохранение QR и ШК)")
-	fmt.Println("  Разработано на Go (Windows x64)")
-	fmt.Println("==============================================================")
+	// Подключаем встроенный буфер логов (отображается в интерфейсе вместо черной консоли)
+	logger.Init(os.Stdout)
+
+	// Проверяем аргумент --minimized (тихий запуск в трей при старте Windows)
+	startMinimized := false
+	for _, arg := range os.Args[1:] {
+		if strings.EqualFold(arg, "--minimized") || strings.EqualFold(arg, "-minimized") {
+			startMinimized = true
+		}
+	}
+
+	// Защита от повторного запуска: если агент уже работает, просто открываем его окно и выходим
+	instanceLock, acquired := desktop.AcquireSingleInstance()
+	if !acquired {
+		port := desktop.ReadActivePort()
+		desktop.OpenAppWindow(fmt.Sprintf("http://127.0.0.1:%d", port))
+		return
+	}
+	defer instanceLock.Release()
+
+	log.Printf("🚀 Запуск WB ПВЗ — Агент автопечати стикеров v%s (Windows 10/11 x64)\n", server.AppVersion)
 
 	// 1. Загрузка конфигурации
 	cfg := config.LoadConfig()
@@ -43,8 +59,8 @@ func main() {
 		cfg.PrinterName = bestPrinter
 		_ = config.SaveConfig(cfg)
 	}
-	log.Printf("[Printer] 🖨️ Активный принтер для этикеток: '%s' (всего в системе: %d)\n", cfg.PrinterName, len(availablePrinters))
-	log.Printf("[Config] Размер этикетки: %s мм, Автопечать: %v, Начальный порт: %d\n", cfg.LabelSize, cfg.AutoPrint, cfg.WebPort)
+	log.Printf("[Printer] 🖨️ Активный принтер: '%s' (всего в системе: %d)\n", cfg.PrinterName, len(availablePrinters))
+	log.Printf("[Config] Размер этикетки: %s мм | Автопечать: %v | Папка данных: %s\n", cfg.LabelSize, cfg.AutoPrint, config.GetDataDir())
 
 	// 2. Инициализация локальной базы истории сканирований scans_history.db
 	dbStore, err := storage.InitStorage()
@@ -81,7 +97,6 @@ func main() {
 
 	// Функция печати найденного товара
 	printItem := func(item watcher.AcceptedItem, source string) {
-		// Сохраняем в локальную базу scans_history.db связку: скрытый QR, ШК, скан-код, ячейка
 		if dbStore != nil {
 			go dbStore.SaveScan(storage.ScanRecord{
 				RawCode:            item.RawCode,
@@ -113,30 +128,28 @@ func main() {
 			log.Printf("❌ Ошибка отправки на принтер: %v\n", err)
 		} else {
 			item.Printed = true
-			log.Printf("✅ [%s] Стикер ячейки [%s] успешно напечатан на %s! (QR: %s, ШК: %s)\n",
-				source, item.Cell, cfg.PrinterName, item.EncodedScannedCode, item.Barcode)
+			log.Printf("✅ [%s] Стикер ячейки [%s] напечатан на %s (ШК: %s)\n",
+				source, item.Cell, cfg.PrinterName, item.Barcode)
 		}
 
 		srv.AddHistory(item)
 	}
 
-	// 3. Функция обратного вызова от Watcher (при обычной приемке через родное приложение WB)
+	// 3. Обратный вызов от Watcher (при обычной приемке через приложение WB ПВЗ)
 	onItemAccepted := func(item watcher.AcceptedItem) {
 		printItem(item, "БАЗА WB")
 	}
 
-	// 4. Создание модуля слежения за базой данных WB ПВЗ
+	// 4. Модуль слежения за базой данных WB ПВЗ
 	dbWatcher := watcher.NewWatcher(cfg.CustomDBPath, cfg.PollInterval, onItemAccepted)
 	dbWatcher.Start()
 	defer dbWatcher.Stop()
 
-	// 5. Инициализация модуля умного распределения спец-диапазонов и клиента WB API
+	// 5. Модуль умного распределения спец-диапазонов и клиент WB API
 	allocator := allocation.NewAllocator(dbWatcher.GetDBPath())
 	wbClient := wbapi.NewClient(dbWatcher.GetDBPath())
 
-	// 6. Обработчик аппаратного сканера ШК (клавиатурный перехват в обычном режиме)
-	// Обычная приемка обслуживается dbWatcher (при вставке новой строки в БД WB).
-	// На выдаче клиенту товары НЕ печатаются!
+	// 6. Перехват аппаратного сканера ШК для спец-диапазонов
 	onScan := func(scannedCode string) {
 		log.Printf("⚡ [СКАНЕР] Отсканирован код: %s\n", scannedCode)
 	}
@@ -144,7 +157,6 @@ func main() {
 	scannerHook := scanner.NewScannerListener(onScan)
 	scannerHook.SetRangeConfig(cfg.Ranges)
 
-	// Настройка коллбеков спец-диапазонов
 	scannerHook.SetCallbacks(
 		func(rng config.CellRange) {
 			log.Printf("[RangeMode] 👟 Активирован режим спец-диапазона: %s [%d..%d]\n", rng.Name, rng.MinCell, rng.MaxCell)
@@ -159,13 +171,17 @@ func main() {
 			}
 		},
 		func(barcode string, rng config.CellRange) {
+			// Актуализируем путь к БД (если WB ПВЗ открылся уже после запуска агента)
+			currentDB := dbWatcher.GetDBPath()
+			allocator.SetDBPath(currentDB)
+			wbClient.SetDBPath(currentDB)
+
 			modeName := "Приемка"
 			if rng.IsTransfer {
 				modeName = "Перенос"
 			}
 			log.Printf("[RangeMode] 🔍 Обработка товара (%s) для спец-диапазона %s: ШК=%s\n", modeName, rng.Name, barcode)
 
-			// 1. Получаем свежий токен авторизации (авто-извлечение из памяти WB_PVZ или ручной ввод)
 			pvzCtx, _ := wbClient.GetPVZContext()
 			token := ""
 			autoToken, err := wbtoken.ExtractTokenFromMemory(pvzCtx.PickpointID)
@@ -177,15 +193,12 @@ func main() {
 			}
 
 			if token == "" {
-				log.Println("⚠️ [RangeMode] Ошибка: токен авторизации WB не найден в памяти WB_PVZ.exe и не задан в веб-панели!")
+				log.Println("⚠️ [RangeMode] Токен авторизации WB не найден в памяти WB_PVZ.exe и не задан в панели управления")
 				voice.Speak("Внимание! Откройте приложение ВБ ПВЗ или укажите токен в панели управления")
 				return
 			}
 
 			if rng.IsTransfer {
-				// ==========================================
-				// РЕЖИМ ПЕРЕНОСА (СМЕНА ЯЧЕЙКИ УЖЕ ПРИНЯТОГО ТОВАРА)
-				// ==========================================
 				allocResult, err := allocator.FindOrAllocateTransferCell(barcode, rng)
 				if err != nil {
 					log.Printf("⚠️ [RangeMode:Transfer] Отклонено: %v (ШК: %s)\n", err, barcode)
@@ -208,24 +221,20 @@ func main() {
 				if err != nil {
 					log.Printf("❌ [RangeMode:Transfer] Ошибка сервера WB при переносе: %v\n", err)
 					if errors.Is(err, wbapi.ErrUnauthorized) {
-						voice.Speak("Ошибка авторизации. Обновите токен в веб-панели")
+						voice.Speak("Ошибка авторизации. Обновите токен в панели управления")
 					} else {
 						voice.Speak("Ошибка сервера при переносе товара")
 					}
-					// СТРОГО: При ошибке сервера НЕ печатаем наклейку!
 					return
 				}
 
-				// Фиксируем перенос в аллокаторе (запоминаем ячейку за покупателем)
 				allocator.RecordTransferSuccess(allocResult.BuyerID, allocResult.BuyerSID, allocResult.TargetCell)
 
-				log.Printf("🎉 [RangeMode:Transfer] Товар [%s] успешно перенесен сервером WB в ячейку %d! (Перенесено товаров: %d)\n",
+				log.Printf("🎉 [RangeMode:Transfer] Товар [%s] перенесен в ячейку %d (товаров: %d)\n",
 					allocResult.ItemUID, allocResult.TargetCell, len(wbResp.GoodsChangedCell))
 
-				// Голосовое подтверждение ячейки оператору
 				voice.Speak(fmt.Sprintf("Перенесено, ячейка %d", allocResult.TargetCell))
 
-				// Печать стикера с новым подтвержденным номером ячейки на Xprinter
 				item := watcher.AcceptedItem{
 					UID:         allocResult.ItemUID,
 					Cell:        fmt.Sprintf("%d", allocResult.TargetCell),
@@ -236,11 +245,7 @@ func main() {
 					Printed:     true,
 				}
 				printItem(item, "ПЕРЕНОС ЯЧЕЙКИ")
-
 			} else {
-				// ==========================================
-				// РЕЖИМ ПЕРВИЧНОЙ ПРИЕМКИ ИЗ ДОСТАВКИ
-				// ==========================================
 				allocResult, err := allocator.FindOrAllocateCell(barcode, rng)
 				if err != nil {
 					log.Printf("⚠️ [RangeMode:Accept] Отклонено: %v (ШК: %s)\n", err, barcode)
@@ -262,11 +267,10 @@ func main() {
 				if err != nil {
 					log.Printf("❌ [RangeMode:Accept] Ошибка сервера WB: %v\n", err)
 					if errors.Is(err, wbapi.ErrUnauthorized) {
-						voice.Speak("Ошибка авторизации. Обновите токен в веб-панели")
+						voice.Speak("Ошибка авторизации. Обновите токен в панели управления")
 					} else {
 						voice.Speak("Ошибка сервера при приемке товара")
 					}
-					// СТРОГО: При ошибке сервера НЕ печатаем наклейку!
 					return
 				}
 
@@ -276,11 +280,8 @@ func main() {
 				}
 
 				log.Printf("🎉 [RangeMode:Accept] Товар [%s] подтвержден сервером WB в ячейку %d!\n", allocResult.ItemUID, confirmedCell)
-
-				// Голосовое подтверждение ячейки оператору
 				voice.Speak(fmt.Sprintf("Ячейка %d", confirmedCell))
 
-				// Печать стикера с номером ячейки на Xprinter
 				item := watcher.AcceptedItem{
 					UID:         allocResult.ItemUID,
 					Cell:        fmt.Sprintf("%d", confirmedCell),
@@ -298,22 +299,92 @@ func main() {
 	scannerHook.Start()
 	defer scannerHook.Stop()
 
-	// 7. Создание и запуск веб-сервера управления
+	// 7. Создание веб-сервера интерфейса
 	srv = server.NewServer(&cfg, dbWatcher, scannerHook, wbClient)
 
-	// Перехват сигналов завершения (Ctrl+C)
+	var sysTray *tray.Tray
+	var shutdownOnce sync.Once
+	shutdown := func() {
+		shutdownOnce.Do(func() {
+			log.Println("Завершение работы агента WB ПВЗ...")
+			if sysTray != nil {
+				sysTray.Stop()
+			}
+			dbWatcher.Stop()
+			scannerHook.Stop()
+			instanceLock.Release()
+			os.Exit(0)
+		})
+	}
+
+	srv.SetOnShutdown(shutdown)
+
+	openUI := func() {
+		port := cfg.WebPort
+		if port <= 0 {
+			port = 18888
+		}
+		desktop.OpenAppWindow(fmt.Sprintf("http://127.0.0.1:%d", port))
+	}
+
+	// 8. Запуск иконки в системном трее Windows (работает на Windows 10 и Windows 11)
+	sysTray = tray.Start(tray.Callbacks{
+		OnOpenUI: openUI,
+		OnToggleAuto: func() {
+			cfg.AutoPrint = !cfg.AutoPrint
+			_ = config.SaveConfig(cfg)
+			state := "выключена"
+			if cfg.AutoPrint {
+				state = "включена"
+			}
+			log.Printf("[Tray] Автопечать %s\n", state)
+			sysTray.ShowBalloon("WB ПВЗ Стикеры", "Автопечать при приемке "+state)
+		},
+		OnTestPrint: func() {
+			if err := srv.PrintTest(); err != nil {
+				log.Printf("[Tray] ❌ Ошибка пробной печати: %v\n", err)
+				sysTray.ShowBalloon("Ошибка печати", err.Error())
+			} else {
+				sysTray.ShowBalloon("WB ПВЗ Стикеры", "Тестовая этикетка отправлена на принтер")
+			}
+		},
+		OnToggleStartup: func() {
+			next := !autostart.IsEnabled()
+			if err := autostart.Set(next); err != nil {
+				log.Printf("[Tray] ❌ Ошибка настройки автозагрузки: %v\n", err)
+			} else if next {
+				sysTray.ShowBalloon("WB ПВЗ Стикеры", "Автозагрузка с Windows включена")
+			} else {
+				sysTray.ShowBalloon("WB ПВЗ Стикеры", "Автозагрузка с Windows отключена")
+			}
+		},
+		OnExit:      shutdown,
+		IsAutoPrint: func() bool { return cfg.AutoPrint },
+		IsStartup:   autostart.IsEnabled,
+	})
+
+	// Когда сервер поднялся — сохраняем порт и открываем красивое окно приложения (если не --minimized)
+	srv.SetOnReady(func(port int) {
+		desktop.SaveActivePort(port)
+		if !startMinimized {
+			time.Sleep(150 * time.Millisecond)
+			desktop.OpenAppWindow(fmt.Sprintf("http://127.0.0.1:%d", port))
+		} else {
+			time.Sleep(500 * time.Millisecond)
+			sysTray.ShowBalloon("WB ПВЗ Стикеры запущен", "Агент работает в фоновом режиме в трее Windows.")
+		}
+	})
+
+	// Перехват сигналов ОС
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
 	go func() {
 		<-sigChan
-		log.Println("\nЗавершение работы агента WB ПВЗ...")
-		dbWatcher.Stop()
-		scannerHook.Stop()
-		os.Exit(0)
+		shutdown()
 	}()
 
-	// Запуск веб-сервера
+	// Запуск локального сервера UI
 	if err := srv.Start(); err != nil {
-		log.Fatalf("Ошибка веб-сервера: %v", err)
+		log.Fatalf("Ошибка запуска интерфейса: %v", err)
 	}
 }

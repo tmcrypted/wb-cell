@@ -1,0 +1,57 @@
+name: Build & Publish Windows Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Run tests
+        run: go test ./pkg/...
+
+      - name: Build GUI executable (Windows 10/11 x64)
+        shell: pwsh
+        run: |
+          $env:GOOS = "windows"
+          $env:GOARCH = "amd64"
+          $env:CGO_ENABLED = "0"
+          New-Item -ItemType Directory -Force -Path dist/stage | Out-Null
+          go build -trimpath -ldflags="-s -w -H=windowsgui" -o dist/WB_Stickers.exe ./cmd/agent
+          Copy-Item dist/WB_Stickers.exe dist/stage/WB_Stickers.exe -Force
+          $guide = @"
+          WB ПВЗ Стикеры — Автопечать термоэтикеток (Windows 10 / 11 x64)
+
+          1. Подключите термопринтер (Xprinter XP-365B или совместимый TSPL) по USB.
+          2. Запустите WB_Stickers.exe.
+          3. Проверьте принтер и размер ленты (58x40 или 40x30 мм) и нажмите «Пробная печать».
+          4. Откройте программу WB ПВЗ — стикеры будут печататься автоматически при приемке!
+
+          Программа работает в фоне в системном трее Windows (возле часов).
+          Автозагрузка включается одним тумблером прямо в интерфейсе.
+          "@
+          Set-Content -Path dist/stage/БЫСТРЫЙ_СТАРТ.txt -Value $guide -Encoding UTF8
+          Compress-Archive -Path dist/stage/* -DestinationPath dist/WB_Stickers_Windows_x64.zip -Force
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/WB_Stickers.exe
+            dist/WB_Stickers_Windows_x64.zip

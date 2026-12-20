@@ -58,12 +58,32 @@ func DefaultConfig() Config {
 	}
 }
 
-func GetConfigPath() string {
+// GetDataDir возвращает папку для хранения config.json и scans_history.db.
+// В портативном режиме используется папка рядом с .exe; если прав на запись нет (например, Program Files),
+// автоматически используется %APPDATA%\WBStickers.
+func GetDataDir() string {
 	exePath, err := os.Executable()
-	if err != nil {
-		return "config.json"
+	if err == nil {
+		exeDir := filepath.Dir(exePath)
+		testFile := filepath.Join(exeDir, ".wb_write_test")
+		if f, err := os.Create(testFile); err == nil {
+			f.Close()
+			_ = os.Remove(testFile)
+			return exeDir
+		}
 	}
-	return filepath.Join(filepath.Dir(exePath), "config.json")
+
+	appData := os.Getenv("APPDATA")
+	if appData != "" {
+		dir := filepath.Join(appData, "WBStickers")
+		_ = os.MkdirAll(dir, 0755)
+		return dir
+	}
+	return "."
+}
+
+func GetConfigPath() string {
+	return filepath.Join(GetDataDir(), "config.json")
 }
 
 func LoadConfig() Config {

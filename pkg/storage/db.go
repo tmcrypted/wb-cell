@@ -4,10 +4,10 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
-	"os"
 	"path/filepath"
 	"sync"
 	"time"
+	"wb_stickers/pkg/config"
 
 	_ "modernc.org/sqlite"
 )
@@ -30,12 +30,7 @@ type Storage struct {
 }
 
 func InitStorage() (*Storage, error) {
-	exePath, err := os.Executable()
-	dir := "."
-	if err == nil {
-		dir = filepath.Dir(exePath)
-	}
-
+	dir := config.GetDataDir()
 	dbFile := filepath.Join(dir, "scans_history.db")
 	db, err := sql.Open("sqlite", dbFile)
 	if err != nil {

@@ -10,10 +10,13 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"wb_stickers/pkg/autostart"
 	"wb_stickers/pkg/config"
 	"wb_stickers/pkg/label"
+	"wb_stickers/pkg/logger"
 	"wb_stickers/pkg/printer"
 	"wb_stickers/pkg/scanner"
+	"wb_stickers/pkg/tray"
 	"wb_stickers/pkg/watcher"
 	"wb_stickers/pkg/wbapi"
 	"wb_stickers/pkg/wbtoken"
@@ -22,15 +25,24 @@ import (
 //go:embed index.html
 var indexHTML []byte
 
+const AppVersion = "2.0.0"
+
 type Server struct {
-	cfg        *config.Config
-	watcher    *watcher.Watcher
-	scanner    *scanner.ScannerListener
-	wbClient   *wbapi.Client
-	history    []watcher.AcceptedItem
-	historyMu  sync.RWMutex
-	printCount int
-	countMu    sync.Mutex
+	cfg            *config.Config
+	watcher        *watcher.Watcher
+	scanner        *scanner.ScannerListener
+	wbClient       *wbapi.Client
+	history        []watcher.AcceptedItem
+	historyMu      sync.RWMutex
+	printCount     int
+	countMu        sync.Mutex
+	onShutdown     func()
+	onReady        func(port int)
+	iconPNG        []byte
+	tokenCacheMu   sync.Mutex
+	tokenCheckedAt time.Time
+	cachedHasToken bool
+	cachedMask     string
 }
 
 func NewServer(cfg *config.Config, w *watcher.Watcher, sc *scanner.ScannerListener, wbClient *wbapi.Client) *Server {
@@ -40,7 +52,33 @@ func NewServer(cfg *config.Config, w *watcher.Watcher, sc *scanner.ScannerListen
 		scanner:  sc,
 		wbClient: wbClient,
 		history:  make([]watcher.AcceptedItem, 0),
+		iconPNG:  tray.GenerateIconPNG(),
 	}
+}
+
+func (s *Server) SetOnShutdown(fn func()) {
+	s.onShutdown = fn
+}
+
+func (s *Server) SetOnReady(fn func(port int)) {
+	s.onReady = fn
+}
+
+func (s *Server) PrintTest() error {
+	testItem := watcher.AcceptedItem{
+		UID:         fmt.Sprintf("test-%d", time.Now().Unix()),
+		Cell:        "82",
+		Barcode:     "2048661157655",
+		ScannedCode: "57391629401",
+		ItemTitle:   fmt.Sprintf("Пробная печать (%s мм)", s.cfg.LabelSize),
+		AcceptedAt:  time.Now(),
+		Printed:     true,
+	}
+	if err := s.PrintItem(testItem); err != nil {
+		return err
+	}
+	s.AddHistory(testItem)
+	return nil
 }
 
 func (s *Server) AddHistory(item watcher.AcceptedItem) {
@@ -80,6 +118,8 @@ func (s *Server) Start() error {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/", s.handleIndex)
+	mux.HandleFunc("/favicon.ico", s.handleIcon)
+	mux.HandleFunc("/icon.png", s.handleIcon)
 	mux.HandleFunc("/api/status", s.handleStatus)
 	mux.HandleFunc("/api/history", s.handleHistory)
 	mux.HandleFunc("/api/printers", s.handlePrinters)
@@ -90,6 +130,10 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/api/save_printer", s.handleSavePrinter)
 	mux.HandleFunc("/api/save_label_size", s.handleSaveLabelSize)
 	mux.HandleFunc("/api/preview", s.handlePreview)
+	mux.HandleFunc("/api/autostart", s.handleAutostart)
+	mux.HandleFunc("/api/logs", s.handleLogs)
+	mux.HandleFunc("/api/logs/clear", s.handleClearLogs)
+	mux.HandleFunc("/api/shutdown", s.handleShutdown)
 
 	// API для спец-диапазонов и токена
 	mux.HandleFunc("/api/ranges", s.handleGetRanges)
@@ -124,8 +168,70 @@ func (s *Server) Start() error {
 
 	s.cfg.WebPort = actualPort
 	addr := fmt.Sprintf("http://127.0.0.1:%d", actualPort)
-	log.Printf("[Server] 🌐 Веб-панель управления доступна: %s\n", addr)
+	log.Printf("[Server] 🌐 Интерфейс управления запущен: %s\n", addr)
+	if s.onReady != nil {
+		go s.onReady(actualPort)
+	}
 	return http.Serve(listener, mux)
+}
+
+func (s *Server) handleIcon(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	w.Write(s.iconPNG)
+}
+
+func (s *Server) handleAutostart(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", 405)
+		return
+	}
+	var req struct {
+		Enabled bool `json:"enabled"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, err.Error(), 400)
+		return
+	}
+	if err := autostart.Set(req.Enabled); err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	state := autostart.IsEnabled()
+	log.Printf("[System] 🚀 Автозагрузка с Windows: %v\n", state)
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success":   true,
+		"autostart": state,
+	})
+}
+
+func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"lines": logger.Global.Lines(),
+	})
+}
+
+func (s *Server) handleClearLogs(w http.ResponseWriter, r *http.Request) {
+	logger.Global.Clear()
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{"success": true})
+}
+
+func (s *Server) handleShutdown(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", 405)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{"success": true})
+	if s.onShutdown != nil {
+		go func() {
+			time.Sleep(150 * time.Millisecond)
+			s.onShutdown()
+		}()
+	}
 }
 
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
@@ -154,16 +260,30 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 			tokenMask = "***"
 		}
 	} else if s.wbClient != nil {
-		pvzCtx, _ := s.wbClient.GetPVZContext()
-		if autoToken, err := wbtoken.ExtractTokenFromMemory(pvzCtx.PickpointID); err == nil && autoToken != "" {
-			hasToken = true
-			tokenSource = "Авто-определение (память WB_PVZ)"
-			if len(autoToken) > 16 {
-				tokenMask = autoToken[:8] + "..." + autoToken[len(autoToken)-6:]
+		// Кэшируем проверку памяти WB_PVZ.exe на 30 секунд, чтобы не нагружать CPU при опросе /api/status
+		s.tokenCacheMu.Lock()
+		if time.Since(s.tokenCheckedAt) > 30*time.Second {
+			s.tokenCheckedAt = time.Now()
+			s.wbClient.SetDBPath(s.watcher.GetDBPath())
+			pvzCtx, _ := s.wbClient.GetPVZContext()
+			if autoToken, err := wbtoken.ExtractTokenFromMemory(pvzCtx.PickpointID); err == nil && autoToken != "" {
+				s.cachedHasToken = true
+				if len(autoToken) > 16 {
+					s.cachedMask = autoToken[:8] + "..." + autoToken[len(autoToken)-6:]
+				} else {
+					s.cachedMask = "***"
+				}
 			} else {
-				tokenMask = "***"
+				s.cachedHasToken = false
+				s.cachedMask = ""
 			}
 		}
+		if s.cachedHasToken {
+			hasToken = true
+			tokenSource = "Авто-определение (память WB_PVZ)"
+			tokenMask = s.cachedMask
+		}
+		s.tokenCacheMu.Unlock()
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -179,6 +299,9 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		"has_token":      hasToken,
 		"token_mask":     tokenMask,
 		"token_source":   tokenSource,
+		"autostart":      autostart.IsEnabled(),
+		"data_dir":       config.GetDataDir(),
+		"version":        AppVersion,
 	})
 }
 

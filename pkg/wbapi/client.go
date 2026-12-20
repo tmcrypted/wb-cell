@@ -21,10 +21,10 @@ var (
 )
 
 type PVZContext struct {
-	Shard               string `json:"shard"`                 // e.g. "s51"
-	UserID              int64  `json:"user_id"`               // e.g. 167302
-	PickpointID         int64  `json:"pickpoint_id"`          // e.g. 164003
-	PickpointExternalID int64  `json:"pickpoint_external_id"` // e.g. 50216868
+	Shard               string `json:"shard"`                  // e.g. "s51"
+	UserID              int64  `json:"user_id"`                // e.g. 167302
+	PickpointID         int64  `json:"pickpoint_id"`           // e.g. 164003
+	PickpointExternalID int64  `json:"pickpoint_external_id"`  // e.g. 50216868
 }
 
 type AcceptRequest struct {
@@ -74,6 +74,12 @@ func NewClient(dbPath string) *Client {
 			Timeout: 10 * time.Second,
 		},
 		dbPath: dbPath,
+	}
+}
+
+func (c *Client) SetDBPath(path string) {
+	if path != "" {
+		c.dbPath = path
 	}
 }
 

@@ -12,14 +12,14 @@ import (
 )
 
 var (
-	kernel32              = syscall.NewLazyDLL("kernel32.dll")
-	procCreateToolhelp32  = kernel32.NewProc("CreateToolhelp32Snapshot")
-	procProcess32First    = kernel32.NewProc("Process32FirstW")
-	procProcess32Next     = kernel32.NewProc("Process32NextW")
-	procOpenProcess       = kernel32.NewProc("OpenProcess")
-	procVirtualQueryEx    = kernel32.NewProc("VirtualQueryEx")
-	procReadProcessMemory = kernel32.NewProc("ReadProcessMemory")
-	procCloseHandle       = kernel32.NewProc("CloseHandle")
+	kernel32                  = syscall.NewLazyDLL("kernel32.dll")
+	procCreateToolhelp32      = kernel32.NewProc("CreateToolhelp32Snapshot")
+	procProcess32First        = kernel32.NewProc("Process32FirstW")
+	procProcess32Next         = kernel32.NewProc("Process32NextW")
+	procOpenProcess           = kernel32.NewProc("OpenProcess")
+	procVirtualQueryEx        = kernel32.NewProc("VirtualQueryEx")
+	procReadProcessMemory     = kernel32.NewProc("ReadProcessMemory")
+	procCloseHandle           = kernel32.NewProc("CloseHandle")
 )
 
 const (
