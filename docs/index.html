@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WB ПВЗ Стикеры — Бесплатная автопечать этикеток ячеек для Windows 10 и 11</title>
+  <title>WB Ячейка / WB Cell — Бесплатная автопечать этикеток ячеек для Windows 10 и 11</title>
   <meta name="description" content="Бесплатная программа для пунктов выдачи Wildberries: автоматическая печать термоэтикеток 58×40 и 40×30 мм с крупным номером ячейки при приемке. Windows 10 и 11.">
-  <meta property="og:title" content="WB ПВЗ Стикеры — Автопечать этикеток ячеек">
+  <meta property="og:title" content="WB Ячейка / WB Cell — Автопечать этикеток ячеек">
   <meta property="og:description" content="Бесплатная десктопная программа для ПВЗ Wildberries. Печатает крупный номер ячейки на Xprinter в момент сканирования. Windows 10 и 11.">
   <meta property="og:type" content="website">
   <style>
@@ -520,6 +520,89 @@
     }
     .cta-banner .btn-white:hover { background: #fdf2f8; }
 
+    /* Author & Contacts */
+    .contacts-section {
+      padding-top: 20px;
+      padding-bottom: 56px;
+    }
+
+    .author-card {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 32px;
+      box-shadow: 0 12px 30px rgba(17, 24, 39, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .author-avatar {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 3px solid var(--purple-soft);
+      box-shadow: 0 6px 18px rgba(72, 17, 115, 0.14);
+    }
+
+    .author-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .author-info h2 {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+
+    .author-role {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .author-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-telegram {
+      background: #229ed9;
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(34, 158, 217, 0.24);
+    }
+
+    .btn-telegram:hover {
+      background: #1c8bc0;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 20px rgba(34, 158, 217, 0.32);
+    }
+
+    .author-links svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 600px) {
+      .author-card {
+        flex-direction: column;
+        text-align: center;
+        padding: 26px 20px;
+        gap: 16px;
+      }
+      .author-links {
+        justify-content: center;
+      }
+    }
+
     footer {
       border-top: 1px solid var(--border);
       padding: 28px 0;
@@ -537,12 +620,13 @@
   <div class="container nav-bar">
     <a href="#" class="logo">
       <div class="logo-badge">WB</div>
-      <span>WB ПВЗ Стикеры</span>
+      <span>WB Ячейка / WB Cell</span>
     </a>
     <nav class="nav-links">
       <a href="#features">Возможности</a>
       <a href="#install">Установка</a>
       <a href="#faq">Частые вопросы</a>
+      <a href="#contacts">Контакты</a>
       <a href="https://github.com/tmcrypted/wb-cell" target="_blank" rel="noopener">GitHub</a>
     </nav>
     <a class="btn btn-primary btn-sm" href="https://github.com/tmcrypted/wb-cell/releases/latest/download/WB_Stickers.exe">
@@ -575,7 +659,7 @@
         <div class="hero-meta">
           <span>✅ Windows 10 / 11 (64-bit)</span>
           <span>✅ Один файл (~12 МБ)</span>
-          <span>👨‍💻 Сделал Тимофей Гарский</span>
+          <span>👨‍💻 Автор: <a href="#contacts" style="color:var(--purple);font-weight:600;">Тимофей Гарский</a></span>
         </div>
       </div>
 
@@ -721,10 +805,33 @@
     <div class="container">
       <div class="cta-banner">
         <h2>Готовы ускорить приемку на вашем ПВЗ?</h2>
-        <p>Скачайте свежий релиз WB ПВЗ Стикеры прямо с GitHub и попробуйте в работе.</p>
+        <p>Скачайте свежий релиз WB Ячейка / WB Cell прямо с GitHub и попробуйте в работе.</p>
         <a class="btn btn-white" href="https://github.com/tmcrypted/wb-cell/releases/latest/download/WB_Stickers.exe">
           ⬇ Скачать бесплатно для Windows 10/11
         </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACTS -->
+  <section id="contacts" class="contacts-section">
+    <div class="container">
+      <div class="author-card">
+        <img class="author-avatar" src="author.jpg" alt="Тимофей Гарский" width="96" height="96" loading="lazy">
+        <div class="author-info">
+          <h2>Тимофей Гарский</h2>
+          <p class="author-role">Автор WB Ячейка / WB Cell</p>
+          <div class="author-links">
+            <a class="btn btn-telegram btn-sm" href="https://t.me/timfroz" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.94 4.35a1.5 1.5 0 0 0-1.6-.22L2.86 11.4a1.25 1.25 0 0 0 .1 2.34l4.42 1.38 1.72 5.36a1.1 1.1 0 0 0 1.85.44l2.53-2.55 4.42 3.24a1.4 1.4 0 0 0 2.19-.85l2.57-14.6a1.5 1.5 0 0 0-.72-1.81ZM9.45 14.37l8.36-5.22-6.58 6.45-.25 3.04-1.2-3.75-3.44-1.07 12.16-5.05-9.05 5.6Z"/></svg>
+              <span>Telegram @timfroz</span>
+            </a>
+            <a class="btn btn-outline btn-sm" href="mailto:timothygarskiy@gmail.com">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+              <span>timothygarskiy@gmail.com</span>
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -732,7 +839,10 @@
 
 <footer>
   <div class="container">
-    Сделал <b>Тимофей Гарский</b> • WB ПВЗ Стикеры • Лицензия MIT • Исходный код и релизы на
+    Автор: <b>Тимофей Гарский</b> • WB Ячейка / WB Cell •
+    <a href="https://t.me/timfroz" target="_blank" rel="noopener">@timfroz</a> •
+    <a href="mailto:timothygarskiy@gmail.com">timothygarskiy@gmail.com</a> •
+    Лицензия MIT •
     <a href="https://github.com/tmcrypted/wb-cell" target="_blank" rel="noopener">GitHub (tmcrypted/wb-cell)</a>
   </div>
 </footer>

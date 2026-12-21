@@ -1,4 +1,4 @@
-# WB ПВЗ Стикеры — Бесплатная автопечать термоэтикеток ячеек
+# WB Ячейка / WB Cell — Бесплатная автопечать термоэтикеток ячеек
 
 🌐 **Сайт / Лендинг:** [tmcrypted.github.io/wb-cell](https://tmcrypted.github.io/wb-cell/)  
 ⬇️ **Скачать последнюю версию (Windows 10 / 11 x64):**
@@ -54,6 +54,10 @@ GitHub Actions сам прогонит тесты, соберет `WB_Stickers.e
 
 ---
 
-## Автор и лицензия
+## Автор и контакты
 
-Сделал **Тимофей Гарский**. Распространяется бесплатно под лицензией [MIT](LICENSE).
+Автор: **Тимофей Гарский**
+- Telegram: [@timfroz](https://t.me/timfroz)
+- Email: [timothygarskiy@gmail.com](mailto:timothygarskiy@gmail.com)
+
+Распространяется бесплатно под лицензией [MIT](LICENSE).
