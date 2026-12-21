@@ -3,26 +3,7 @@
   "auto_print": true,
   "web_port": 18888,
   "poll_interval_ms": 350,
-  "custom_header": "WB ПВЗ",
+  "custom_header": "WB Cell",
   "custom_db_path": "",
-  "label_size": "58x40",
-  "wb_auth_token": "",
-  "ranges": [
-    {
-      "name": "Обувь (Приемка)",
-      "code": "600_699",
-      "min_cell": 600,
-      "max_cell": 699,
-      "is_transfer": false,
-      "description": "Приемка непринятых товаров из доставки"
-    },
-    {
-      "name": "Обувь (Перенос)",
-      "code": "600_699_000",
-      "min_cell": 600,
-      "max_cell": 699,
-      "is_transfer": true,
-      "description": "Перенос уже принятых товаров в столбик обуви"
-    }
-  ]
+  "label_size": "58x40"
 }

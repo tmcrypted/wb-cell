@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -10,20 +9,15 @@ import (
 	"sync"
 	"syscall"
 	"time"
-	"wb_stickers/pkg/allocation"
 	"wb_stickers/pkg/autostart"
 	"wb_stickers/pkg/config"
 	"wb_stickers/pkg/desktop"
 	"wb_stickers/pkg/logger"
 	"wb_stickers/pkg/printer"
-	"wb_stickers/pkg/scanner"
 	"wb_stickers/pkg/server"
 	"wb_stickers/pkg/storage"
 	"wb_stickers/pkg/tray"
-	"wb_stickers/pkg/voice"
 	"wb_stickers/pkg/watcher"
-	"wb_stickers/pkg/wbapi"
-	"wb_stickers/pkg/wbtoken"
 )
 
 func main() {
@@ -47,7 +41,7 @@ func main() {
 	}
 	defer instanceLock.Release()
 
-	log.Printf("🚀 Запуск WB ПВЗ — Агент автопечати стикеров v%s (Windows 10/11 x64)\n", server.AppVersion)
+	log.Printf("🚀 Запуск WB Cell v%s (Windows 10/11 x64)\n", server.AppVersion)
 
 	// 1. Загрузка конфигурации
 	cfg := config.LoadConfig()
@@ -145,173 +139,18 @@ func main() {
 	dbWatcher.Start()
 	defer dbWatcher.Stop()
 
-	// 5. Модуль умного распределения спец-диапазонов и клиент WB API
-	allocator := allocation.NewAllocator(dbWatcher.GetDBPath())
-	wbClient := wbapi.NewClient(dbWatcher.GetDBPath())
-
-	// 6. Перехват аппаратного сканера ШК для спец-диапазонов
-	onScan := func(scannedCode string) {
-		log.Printf("⚡ [СКАНЕР] Отсканирован код: %s\n", scannedCode)
-	}
-
-	scannerHook := scanner.NewScannerListener(onScan)
-	scannerHook.SetRangeConfig(cfg.Ranges)
-
-	scannerHook.SetCallbacks(
-		func(rng config.CellRange) {
-			log.Printf("[RangeMode] 👟 Активирован режим спец-диапазона: %s [%d..%d]\n", rng.Name, rng.MinCell, rng.MaxCell)
-			voice.Speak(fmt.Sprintf("Режим %s включен", rng.Name))
-		},
-		func(reason string) {
-			log.Printf("[RangeMode] ⏹️ Режим спец-диапазона отменен (причина: %s)\n", reason)
-			if reason == "timeout" {
-				voice.Speak("Режим отменен по таймауту")
-			} else {
-				voice.Speak("Режим отменен")
-			}
-		},
-		func(barcode string, rng config.CellRange) {
-			// Актуализируем путь к БД (если WB ПВЗ открылся уже после запуска агента)
-			currentDB := dbWatcher.GetDBPath()
-			allocator.SetDBPath(currentDB)
-			wbClient.SetDBPath(currentDB)
-
-			modeName := "Приемка"
-			if rng.IsTransfer {
-				modeName = "Перенос"
-			}
-			log.Printf("[RangeMode] 🔍 Обработка товара (%s) для спец-диапазона %s: ШК=%s\n", modeName, rng.Name, barcode)
-
-			pvzCtx, _ := wbClient.GetPVZContext()
-			token := ""
-			autoToken, err := wbtoken.ExtractTokenFromMemory(pvzCtx.PickpointID)
-			if err == nil && autoToken != "" {
-				token = autoToken
-				log.Println("[RangeMode] 🔑 Свежий токен получен из памяти WB_PVZ.exe")
-			} else {
-				token = strings.TrimSpace(cfg.WBAuthToken)
-			}
-
-			if token == "" {
-				log.Println("⚠️ [RangeMode] Токен авторизации WB не найден в памяти WB_PVZ.exe и не задан в панели управления")
-				voice.Speak("Внимание! Откройте приложение ВБ ПВЗ или укажите токен в панели управления")
-				return
-			}
-
-			if rng.IsTransfer {
-				allocResult, err := allocator.FindOrAllocateTransferCell(barcode, rng)
-				if err != nil {
-					log.Printf("⚠️ [RangeMode:Transfer] Отклонено: %v (ШК: %s)\n", err, barcode)
-					voice.Speak(err.Error())
-					return
-				}
-
-				req := wbapi.ChangeCellRequest{
-					BuyerSID: allocResult.BuyerSID,
-					Cell:     allocResult.TargetCell,
-					Goods: []wbapi.ChangeCellItem{
-						{
-							ItemUID:      allocResult.ItemUID,
-							SearchBase64: allocResult.SearchBase64,
-						},
-					},
-				}
-
-				wbResp, err := wbClient.ChangeCellManually(token, req)
-				if err != nil {
-					log.Printf("❌ [RangeMode:Transfer] Ошибка сервера WB при переносе: %v\n", err)
-					if errors.Is(err, wbapi.ErrUnauthorized) {
-						voice.Speak("Ошибка авторизации. Обновите токен в панели управления")
-					} else {
-						voice.Speak("Ошибка сервера при переносе товара")
-					}
-					return
-				}
-
-				allocator.RecordTransferSuccess(allocResult.BuyerID, allocResult.BuyerSID, allocResult.TargetCell)
-
-				log.Printf("🎉 [RangeMode:Transfer] Товар [%s] перенесен в ячейку %d (товаров: %d)\n",
-					allocResult.ItemUID, allocResult.TargetCell, len(wbResp.GoodsChangedCell))
-
-				voice.Speak(fmt.Sprintf("Перенесено, ячейка %d", allocResult.TargetCell))
-
-				item := watcher.AcceptedItem{
-					UID:         allocResult.ItemUID,
-					Cell:        fmt.Sprintf("%d", allocResult.TargetCell),
-					Barcode:     allocResult.Barcode,
-					ScannedCode: barcode,
-					ItemTitle:   allocResult.ItemTitle,
-					AcceptedAt:  time.Now(),
-					Printed:     true,
-				}
-				printItem(item, "ПЕРЕНОС ЯЧЕЙКИ")
-			} else {
-				allocResult, err := allocator.FindOrAllocateCell(barcode, rng)
-				if err != nil {
-					log.Printf("⚠️ [RangeMode:Accept] Отклонено: %v (ШК: %s)\n", err, barcode)
-					voice.Speak(err.Error())
-					return
-				}
-
-				req := wbapi.AcceptRequest{
-					Cell:          allocResult.TargetCell,
-					ItemUID:       allocResult.ItemUID,
-					Manual:        false,
-					Reaccepted:    allocResult.Reaccepted,
-					SearchBase64:  allocResult.SearchBase64,
-					UnixTimestamp: time.Now().UnixMilli(),
-					IsDBS:         false,
-				}
-
-				wbResp, err := wbClient.AcceptGoods(token, req)
-				if err != nil {
-					log.Printf("❌ [RangeMode:Accept] Ошибка сервера WB: %v\n", err)
-					if errors.Is(err, wbapi.ErrUnauthorized) {
-						voice.Speak("Ошибка авторизации. Обновите токен в панели управления")
-					} else {
-						voice.Speak("Ошибка сервера при приемке товара")
-					}
-					return
-				}
-
-				confirmedCell := allocResult.TargetCell
-				if wbResp != nil && wbResp.Data.Cell > 0 {
-					confirmedCell = wbResp.Data.Cell
-				}
-
-				log.Printf("🎉 [RangeMode:Accept] Товар [%s] подтвержден сервером WB в ячейку %d!\n", allocResult.ItemUID, confirmedCell)
-				voice.Speak(fmt.Sprintf("Ячейка %d", confirmedCell))
-
-				item := watcher.AcceptedItem{
-					UID:         allocResult.ItemUID,
-					Cell:        fmt.Sprintf("%d", confirmedCell),
-					Barcode:     allocResult.Barcode,
-					ScannedCode: barcode,
-					ItemTitle:   allocResult.ItemTitle,
-					AcceptedAt:  time.Now(),
-					Printed:     true,
-				}
-				printItem(item, "СПЕЦ-ДИАПАЗОН")
-			}
-		},
-	)
-
-	scannerHook.Start()
-	defer scannerHook.Stop()
-
-	// 7. Создание веб-сервера интерфейса
-	srv = server.NewServer(&cfg, dbWatcher, scannerHook, wbClient)
+	// 5. Создание веб-сервера интерфейса
+	srv = server.NewServer(&cfg, dbWatcher)
 
 	var sysTray *tray.Tray
 	var shutdownOnce sync.Once
 	shutdown := func() {
 		shutdownOnce.Do(func() {
-			log.Println("Завершение работы агента WB ПВЗ...")
+			log.Println("Завершение работы WB Cell...")
 			if sysTray != nil {
 				sysTray.Stop()
 			}
 			dbWatcher.Stop()
-			scannerHook.Stop()
 			instanceLock.Release()
 			os.Exit(0)
 		})
@@ -327,7 +166,7 @@ func main() {
 		desktop.OpenAppWindow(fmt.Sprintf("http://127.0.0.1:%d", port))
 	}
 
-	// 8. Запуск иконки в системном трее Windows (работает на Windows 10 и Windows 11)
+	// 6. Запуск иконки в системном трее Windows (работает на Windows 10 и Windows 11)
 	sysTray = tray.Start(tray.Callbacks{
 		OnOpenUI: openUI,
 		OnToggleAuto: func() {
@@ -338,14 +177,14 @@ func main() {
 				state = "включена"
 			}
 			log.Printf("[Tray] Автопечать %s\n", state)
-			sysTray.ShowBalloon("WB ПВЗ Стикеры", "Автопечать при приемке "+state)
+			sysTray.ShowBalloon("WB Cell", "Автопечать при приемке "+state)
 		},
 		OnTestPrint: func() {
 			if err := srv.PrintTest(); err != nil {
 				log.Printf("[Tray] ❌ Ошибка пробной печати: %v\n", err)
 				sysTray.ShowBalloon("Ошибка печати", err.Error())
 			} else {
-				sysTray.ShowBalloon("WB ПВЗ Стикеры", "Тестовая этикетка отправлена на принтер")
+				sysTray.ShowBalloon("WB Cell", "Тестовая этикетка отправлена на принтер")
 			}
 		},
 		OnToggleStartup: func() {
@@ -353,9 +192,9 @@ func main() {
 			if err := autostart.Set(next); err != nil {
 				log.Printf("[Tray] ❌ Ошибка настройки автозагрузки: %v\n", err)
 			} else if next {
-				sysTray.ShowBalloon("WB ПВЗ Стикеры", "Автозагрузка с Windows включена")
+				sysTray.ShowBalloon("WB Cell", "Автозагрузка с Windows включена")
 			} else {
-				sysTray.ShowBalloon("WB ПВЗ Стикеры", "Автозагрузка с Windows отключена")
+				sysTray.ShowBalloon("WB Cell", "Автозагрузка с Windows отключена")
 			}
 		},
 		OnExit:      shutdown,
@@ -371,7 +210,7 @@ func main() {
 			desktop.OpenAppWindow(fmt.Sprintf("http://127.0.0.1:%d", port))
 		} else {
 			time.Sleep(500 * time.Millisecond)
-			sysTray.ShowBalloon("WB ПВЗ Стикеры запущен", "Агент работает в фоновом режиме в трее Windows.")
+			sysTray.ShowBalloon("WB Cell запущен", "Агент работает в фоновом режиме в трее Windows.")
 		}
 	})
 

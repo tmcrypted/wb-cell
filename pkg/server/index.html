@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WB ПВЗ — Печать стикеров</title>
+  <title>WB Cell — Печать этикеток ячеек</title>
   <link rel="icon" type="image/png" href="/icon.png">
   <style>
     :root {
@@ -209,25 +209,6 @@
 
     .tab-pane.active {
       display: block;
-    }
-
-    /* Range Active Banner */
-    .range-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 18px;
-      background: var(--wb-soft);
-      border: 2px solid var(--wb-purple);
-      border-radius: var(--radius);
-      margin-bottom: 18px;
-      animation: pulse 1.8s infinite;
-    }
-
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(203, 17, 171, 0.35); }
-      70% { box-shadow: 0 0 0 10px rgba(203, 17, 171, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(203, 17, 171, 0); }
     }
 
     /* Stat cards */
@@ -485,20 +466,6 @@
       font-size: 15px;
     }
 
-    /* Range cards */
-    .range-box {
-      background: #faf5ff;
-      border: 1px solid #e9d5ff;
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-
-    .range-box.transfer {
-      background: #f0fdf4;
-      border-color: #bbf7d0;
-    }
-
     /* Logs terminal */
     .log-box {
       background: #0f172a;
@@ -567,8 +534,8 @@
     <div class="brand">
       <div class="brand-icon">WB</div>
       <div>
-        <div class="brand-title">WB ПВЗ Стикеры</div>
-        <div class="brand-sub" id="app-version">Версия 2.0 • Win 10/11</div>
+        <div class="brand-title">WB Cell</div>
+        <div class="brand-sub" id="app-version">Версия 2.1 • Win 10/11</div>
       </div>
     </div>
 
@@ -578,9 +545,6 @@
       </button>
       <button class="nav-item" onclick="switchTab('manual', this)">
         <span class="nav-icon">🖨️</span> Ручная печать
-      </button>
-      <button class="nav-item" onclick="switchTab('ranges', this)">
-        <span class="nav-icon">👟</span> Спец-диапазоны
       </button>
       <button class="nav-item" onclick="switchTab('settings', this)">
         <span class="nav-icon">⚙️</span> Настройки и логи
@@ -614,22 +578,6 @@
     </header>
 
     <main class="content">
-      <!-- Плашка активного спец-диапазона (видна на всех вкладках) -->
-      <div id="range-banner" class="range-banner">
-        <div style="display:flex; align-items:center; gap:12px;">
-          <span style="font-size:24px;">👟</span>
-          <div>
-            <div style="font-size:15px; font-weight:700; color:var(--wb-dark);">
-              АКТИВЕН РЕЖИМ: <span id="banner-range-name">Обувь 600–699</span>
-            </div>
-            <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-              Отсканируйте ШК товара — он автоматически встанет в ячейку диапазона и напечатается стикер.
-            </div>
-          </div>
-        </div>
-        <button class="btn btn-danger btn-sm" onclick="cancelRange()">❌ Отменить</button>
-      </div>
-
       <!-- ВКЛАДКА 1: ГЛАВНАЯ -->
       <section id="tab-home" class="tab-pane active">
         <div class="stats-grid">
@@ -773,68 +721,7 @@
         </div>
       </section>
 
-      <!-- ВКЛАДКА 3: СПЕЦ-ДИАПАЗОНЫ -->
-      <section id="tab-ranges" class="tab-pane">
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title">👟 Зона обуви и КГТ (600–699)</div>
-              <span class="badge badge-purple">Умный столбик</span>
-            </div>
-
-            <div class="range-box">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <strong style="font-size:14px; color:var(--wb-dark);">📥 1. Приемка обуви из доставки</strong>
-                <span class="badge badge-purple">600_699</span>
-              </div>
-              <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
-                Для непринятых товаров из коробки поставки. Автоматически назначает ячейку 600–699 или подкладывает к заказам того же покупателя.
-              </p>
-              <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                <button class="btn btn-primary btn-sm" onclick="activateRange('600_699')">⚡ Включить приемку</button>
-                <button class="btn btn-outline btn-sm" onclick="printControlSticker('600_699')">🖨️ QR-стикер (600_699)</button>
-              </div>
-            </div>
-
-            <div class="range-box transfer" style="margin-bottom:0;">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <strong style="font-size:14px; color:#166534;">🔄 2. Перенос уже принятых товаров</strong>
-                <span class="badge badge-success">600_699_000</span>
-              </div>
-              <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
-                Переносит принятый товар в столбик 600–699 на сервере WB и печатает новую этикетку только после подтверждения сервером.
-              </p>
-              <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                <button class="btn btn-success btn-sm" onclick="activateRange('600_699_000')">⚡ Включить перенос</button>
-                <button class="btn btn-outline btn-sm" onclick="printControlSticker('600_699_000')">🖨️ QR-стикер (600_699_000)</button>
-                <button class="btn btn-danger btn-sm" onclick="printControlSticker('25825')">🖨️ QR отмены (25825)</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title">🔑 Авторизация WB ПВЗ</div>
-              <span id="token-status" class="badge badge-warning">Проверка...</span>
-            </div>
-            <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
-              Для обычной автопечати стикеров токен <b>не нужен</b>. Он используется только для спец-диапазонов (600–699) и обычно определяется автоматически из открытого приложения WB ПВЗ.
-            </p>
-
-            <div class="form-group">
-              <label>Резервный ввод токена (x-token)</label>
-              <input type="password" id="wb-token-input" class="form-control" placeholder="Вставьте x-token или нажмите «Авто-токен»">
-            </div>
-
-            <div style="display:flex; gap:10px;">
-              <button class="btn btn-primary" onclick="autoDetectToken()">⚡ Авто-токен из WB ПВЗ</button>
-              <button class="btn btn-outline" onclick="saveToken()">Сохранить вручную</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ВКЛАДКА 4: НАСТРОЙКИ И ЛОГИ -->
+      <!-- ВКЛАДКА 3: НАСТРОЙКИ И ЛОГИ -->
       <section id="tab-settings" class="tab-pane">
         <div class="card">
           <div class="card-header">
@@ -891,7 +778,6 @@
   const tabTitles = {
     home: 'Главная панель',
     manual: 'Ручная печать стикеров',
-    ranges: 'Спец-диапазоны (Обувь / КГТ)',
     settings: 'Настройки и журнал работы'
   };
 
@@ -902,7 +788,7 @@
     const pane = document.getElementById('tab-' + tabId);
     if (pane) pane.classList.add('active');
     if (btnEl) btnEl.classList.add('active');
-    document.getElementById('page-title').textContent = tabTitles[tabId] || 'WB ПВЗ Стикеры';
+    document.getElementById('page-title').textContent = tabTitles[tabId] || 'WB Cell';
     if (tabId === 'settings') fetchLogs();
   }
 
@@ -956,26 +842,6 @@
       document.getElementById('data-dir').textContent = data.data_dir || 'Локальная папка';
       if (data.version) {
         document.getElementById('app-version').textContent = 'Версия ' + data.version + ' • Win 10/11';
-      }
-
-      // Баннер спец-диапазона
-      const banner = document.getElementById('range-banner');
-      if (data.active_range) {
-        banner.style.display = 'flex';
-        document.getElementById('banner-range-name').textContent =
-          data.active_range.name + ' (' + data.active_range.min_cell + '–' + data.active_range.max_cell + ')';
-      } else {
-        banner.style.display = 'none';
-      }
-
-      // Токен
-      const tEl = document.getElementById('token-status');
-      if (data.has_token) {
-        tEl.textContent = '✅ ' + (data.token_source || 'Активен') + ' (' + data.token_mask + ')';
-        tEl.className = 'badge badge-success';
-      } else {
-        tEl.textContent = '⚠️ Не найден (откройте WB ПВЗ)';
-        tEl.className = 'badge badge-warning';
       }
 
       // Размер ленты
@@ -1136,72 +1002,6 @@
       }
     } catch (e) {
       showToast('Ошибка отправки на печать', 'error');
-    }
-  }
-
-  async function activateRange(code) {
-    try {
-      const res = await fetch('/api/range/activate?code=' + encodeURIComponent(code));
-      if (res.ok) {
-        showToast('Спец-режим активирован!', 'success');
-        fetchStatus();
-      } else {
-        showToast('Не удалось активировать режим', 'error');
-      }
-    } catch (e) { showToast('Ошибка активации', 'error'); }
-  }
-
-  async function cancelRange() {
-    try {
-      await fetch('/api/range/cancel');
-      showToast('Спец-режим отменен');
-      fetchStatus();
-    } catch (e) {}
-  }
-
-  async function printControlSticker(code) {
-    try {
-      const res = await fetch('/api/range/print_sticker?code=' + encodeURIComponent(code));
-      if (res.ok) {
-        showToast('QR-стикер [' + code + '] отправлен на печать!', 'success');
-      } else {
-        showToast('Ошибка печати QR: ' + await res.text(), 'error');
-      }
-    } catch (e) { showToast('Ошибка связи', 'error'); }
-  }
-
-  async function saveToken() {
-    const val = document.getElementById('wb-token-input').value.trim();
-    if (!val) {
-      showToast('Вставьте токен в поле', 'error');
-      return;
-    }
-    const res = await fetch('/api/save_token', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({token: val})
-    });
-    if (res.ok) {
-      document.getElementById('wb-token-input').value = '';
-      showToast('Токен сохранен', 'success');
-      fetchStatus();
-    } else {
-      showToast('Ошибка сохранения токена', 'error');
-    }
-  }
-
-  async function autoDetectToken() {
-    try {
-      const res = await fetch('/api/token/auto_detect');
-      if (res.ok) {
-        const data = await res.json();
-        showToast('Токен получен из WB ПВЗ (' + data.token_mask + ')', 'success');
-        fetchStatus();
-      } else {
-        showToast('Откройте приложение WB ПВЗ и войдите в аккаунт', 'error');
-      }
-    } catch (e) {
-      showToast('Ошибка авто-определения токена', 'error');
     }
   }
 

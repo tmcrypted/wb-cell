@@ -300,8 +300,8 @@ func (t *Tray) runLoop() {
 	defer runtime.UnlockOSThread()
 
 	hInst, _, _ := procGetModuleHandleW.Call(0)
-	className, _ := syscall.UTF16PtrFromString("WBStickersTrayWindowClass")
-	winTitle, _ := syscall.UTF16PtrFromString("WB ПВЗ Стикеры")
+	className, _ := syscall.UTF16PtrFromString("WBCellTrayWindowClass")
+	winTitle, _ := syscall.UTF16PtrFromString("WB Cell")
 
 	wc := wndClassExW{
 		CbSize:        uint32(unsafe.Sizeof(wndClassExW{})),
@@ -338,7 +338,7 @@ func (t *Tray) runLoop() {
 	nid.UFlags = nifMessage | nifIcon | nifTip
 	nid.UCallbackMessage = wmTrayCallback
 	nid.HIcon = hIcon
-	copyUTF16(nid.SzTip[:], "WB ПВЗ — Печать стикеров (нажмите, чтобы открыть)")
+	copyUTF16(nid.SzTip[:], "WB Cell — автопечать этикеток (нажмите, чтобы открыть)")
 
 	procShellNotifyIconW.Call(nimAdd, uintptr(unsafe.Pointer(&nid)))
 

@@ -1,13 +1,13 @@
 ﻿$ErrorActionPreference = "Stop"
 
-$Version = "2.0.0"
+$Version = "2.1.0"
 $DistDir = Join-Path $PSScriptRoot "dist"
-$StageDir = Join-Path $DistDir "WB_Stickers_v$Version"
-$ExePath = Join-Path $StageDir "WB_Stickers.exe"
-$ZipPath = Join-Path $DistDir "WB_Stickers_Windows_x64.zip"
+$StageDir = Join-Path $DistDir "WB_Cell_v$Version"
+$ExePath = Join-Path $StageDir "WB_Cell.exe"
+$ZipPath = Join-Path $DistDir "WB_Cell_Windows_x64.zip"
 
 Write-Host "==================================================" -ForegroundColor Magenta
-Write-Host "  Сборка релиза WB ПВЗ Стикеры v$Version (Win 10/11)" -ForegroundColor Magenta
+Write-Host "  Сборка релиза WB Cell v$Version (Win 10/11)" -ForegroundColor Magenta
 Write-Host "==================================================" -ForegroundColor Magenta
 
 if (Test-Path $StageDir) { Remove-Item -Recurse -Force $StageDir }
@@ -27,13 +27,13 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "[2/3] Создание краткой инструкции для архива..."
 $QuickGuide = @"
 ============================================================
-  WB ПВЗ — Агент автопечати стикеров v$Version
+  WB Cell — Автопечать этикеток ячеек v$Version
   Совместимость: Windows 10 и Windows 11 (64-bit)
 ============================================================
 
 БЫСТРЫЙ СТАРТ (1 КЛИК):
 1. Подключите термопринтер (Xprinter XP-365B или совместимый TSPL) по USB.
-2. Запустите файл WB_Stickers.exe.
+2. Запустите файл WB_Cell.exe.
 3. Откроется удобное окно управления (без черной консоли).
    - Выберите ваш термопринтер (обычно находится автоматически).
    - Выберите размер ленты: 58x40 мм или 40x30 мм.
@@ -54,10 +54,10 @@ Write-Host "[3/3] Упаковка ZIP-архива для GitHub Releases..."
 Compress-Archive -Path "$StageDir\*" -DestinationPath $ZipPath -Force
 
 # Также кладем копию exe в корень dist для прямой загрузки на GitHub Releases
-Copy-Item $ExePath (Join-Path $DistDir "WB_Stickers.exe") -Force
+Copy-Item $ExePath (Join-Path $DistDir "WB_Cell.exe") -Force
 
 $SizeMB = [math]::Round((Get-Item $ExePath).Length / 1MB, 2)
 Write-Host ""
 Write-Host "ГОТОВО!" -ForegroundColor Green
-Write-Host "  EXE: $DistDir\WB_Stickers.exe ($SizeMB МБ)"
+Write-Host "  EXE: $DistDir\WB_Cell.exe ($SizeMB МБ)"
 Write-Host "  ZIP: $ZipPath"

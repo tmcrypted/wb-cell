@@ -1,9 +1,9 @@
-# WB Ячейка / WB Cell — Бесплатная автопечать термоэтикеток ячеек
+# WB Cell — Бесплатная автопечать термоэтикеток ячеек
 
 🌐 **Сайт / Лендинг:** [tmcrypted.github.io/wb-cell](https://tmcrypted.github.io/wb-cell/)  
 ⬇️ **Скачать последнюю версию (Windows 10 / 11 x64):**
-- [WB_Stickers.exe (прямое скачивание)](https://github.com/tmcrypted/wb-cell/releases/latest/download/WB_Stickers.exe)
-- [WB_Stickers_Windows_x64.zip (архив)](https://github.com/tmcrypted/wb-cell/releases/latest/download/WB_Stickers_Windows_x64.zip)
+- [WB_Cell.exe (прямое скачивание)](https://github.com/tmcrypted/wb-cell/releases/latest/download/WB_Cell.exe)
+- [WB_Cell_Windows_x64.zip (архив)](https://github.com/tmcrypted/wb-cell/releases/latest/download/WB_Cell_Windows_x64.zip)
 - [Все релизы →](https://github.com/tmcrypted/wb-cell/releases)
 
 ---
@@ -17,19 +17,19 @@
 ## Возможности
 
 - **Без черной консоли** — работает как полноценное приложение Windows с иконкой в системном трее (возле часов) и аккуратным графическим интерфейсом.
-- **Полная совместимость с Windows 10 и Windows 11 (x64)** — один автономный `.exe` файл (~12 МБ), не требует Python, Node.js или сторонних библиотек.
+- **Полная совместимость с Windows 10 и Windows 11 (x64)** — один автономный `.exe` файл, не требует Python, Node.js или сторонних библиотек.
 - **Автоопределение принтера и базы WB** — сам находит Xprinter XP-365B / совместимые TSPL-термопринтеры и локальную БД WB ПВЗ.
 - **Два размера ленты** — переключение между **58×40 мм** и **40×30 мм** в один клик с живым предпросмотром.
 - **Ручная печать и журнал смены** — печать любой ячейки вручную и перепечатка товара в 1 клик.
-- **Спец-диапазоны (Обувь / КГТ 600–699)** — приемка и перенос коробок в выделенный столбик с голосовым подтверждением.
+- **Без интернета и подписок** — работает полностью локально на компьютере ПВЗ, не требует токенов и авторизации.
 - **Автозагрузка с Windows** — включается одним тумблером прямо в интерфейсе (без `.bat` скриптов и прав администратора).
 
 ---
 
 ## Быстрый старт (для пользователей ПВЗ)
 
-1. Скачайте **[WB_Stickers.exe](https://github.com/tmcrypted/wb-cell/releases/latest/download/WB_Stickers.exe)** (или ZIP-архив) со страницы релизов.
-2. Запустите `WB_Stickers.exe`.
+1. Скачайте **[WB_Cell.exe](https://github.com/tmcrypted/wb-cell/releases/latest/download/WB_Cell.exe)** (или ZIP-архив) со страницы релизов.
+2. Запустите `WB_Cell.exe`.
    *(Если Windows SmartScreen покажет предупреждение для нового бесплатного приложения — нажмите «Подробнее» → «Выполнить в любом случае».)*
 3. В открывшемся окне проверьте принтер, размер ленты (`58×40` или `40×30`) и нажмите **«Пробная печать»**.
 4. Откройте программу **WB ПВЗ** и принимайте товары как обычно — стикеры печатаются автоматически!
@@ -40,17 +40,17 @@
 
 ## Сборка и выпуск релиза (для разработчиков)
 
-Локальная сборка (Windows x64, Go 1.22+):
+Локальная сборка (Windows x64, Go 1.25+):
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build_release.ps1
 ```
 
 Автоматический выпуск релиза на GitHub (через GitHub Actions):
 ```powershell
-git tag v2.0.0
-git push origin v2.0.0
+git tag v2.1.0
+git push origin v2.1.0
 ```
-GitHub Actions сам прогонит тесты, соберет `WB_Stickers.exe` и `WB_Stickers_Windows_x64.zip` и опубликует релиз в разделе **Releases**.
+GitHub Actions сам прогонит тесты, соберет `WB_Cell.exe` и `WB_Cell_Windows_x64.zip` и опубликует релиз в разделе **Releases**.
 
 ---
 

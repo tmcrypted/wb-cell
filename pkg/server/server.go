@@ -15,44 +15,33 @@ import (
 	"wb_stickers/pkg/label"
 	"wb_stickers/pkg/logger"
 	"wb_stickers/pkg/printer"
-	"wb_stickers/pkg/scanner"
 	"wb_stickers/pkg/tray"
 	"wb_stickers/pkg/watcher"
-	"wb_stickers/pkg/wbapi"
-	"wb_stickers/pkg/wbtoken"
 )
 
 //go:embed index.html
 var indexHTML []byte
 
-const AppVersion = "2.0.0"
+const AppVersion = "2.1.0"
 
 type Server struct {
-	cfg            *config.Config
-	watcher        *watcher.Watcher
-	scanner        *scanner.ScannerListener
-	wbClient       *wbapi.Client
-	history        []watcher.AcceptedItem
-	historyMu      sync.RWMutex
-	printCount     int
-	countMu        sync.Mutex
-	onShutdown     func()
-	onReady        func(port int)
-	iconPNG        []byte
-	tokenCacheMu   sync.Mutex
-	tokenCheckedAt time.Time
-	cachedHasToken bool
-	cachedMask     string
+	cfg        *config.Config
+	watcher    *watcher.Watcher
+	history    []watcher.AcceptedItem
+	historyMu  sync.RWMutex
+	printCount int
+	countMu    sync.Mutex
+	onShutdown func()
+	onReady    func(port int)
+	iconPNG    []byte
 }
 
-func NewServer(cfg *config.Config, w *watcher.Watcher, sc *scanner.ScannerListener, wbClient *wbapi.Client) *Server {
+func NewServer(cfg *config.Config, w *watcher.Watcher) *Server {
 	return &Server{
-		cfg:      cfg,
-		watcher:  w,
-		scanner:  sc,
-		wbClient: wbClient,
-		history:  make([]watcher.AcceptedItem, 0),
-		iconPNG:  tray.GenerateIconPNG(),
+		cfg:     cfg,
+		watcher: w,
+		history: make([]watcher.AcceptedItem, 0),
+		iconPNG: tray.GenerateIconPNG(),
 	}
 }
 
@@ -134,15 +123,6 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/api/logs", s.handleLogs)
 	mux.HandleFunc("/api/logs/clear", s.handleClearLogs)
 	mux.HandleFunc("/api/shutdown", s.handleShutdown)
-
-	// API для спец-диапазонов и токена
-	mux.HandleFunc("/api/ranges", s.handleGetRanges)
-	mux.HandleFunc("/api/range/activate", s.handleActivateRange)
-	mux.HandleFunc("/api/range/cancel", s.handleCancelRange)
-	mux.HandleFunc("/api/range/print_sticker", s.handlePrintControlSticker)
-	mux.HandleFunc("/api/range/preview_sticker", s.handlePreviewControlSticker)
-	mux.HandleFunc("/api/save_token", s.handleSaveToken)
-	mux.HandleFunc("/api/token/auto_detect", s.handleAutoDetectToken)
 
 	startPort := s.cfg.WebPort
 	if startPort <= 0 {
@@ -244,48 +224,6 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	cnt := s.printCount
 	s.countMu.Unlock()
 
-	var activeRange *config.CellRange
-	if s.scanner != nil {
-		activeRange = s.scanner.GetActiveRange()
-	}
-
-	hasToken := strings.TrimSpace(s.cfg.WBAuthToken) != ""
-	tokenMask := ""
-	tokenSource := "Сохранен вручную"
-	if hasToken {
-		t := strings.TrimSpace(s.cfg.WBAuthToken)
-		if len(t) > 16 {
-			tokenMask = t[:8] + "..." + t[len(t)-6:]
-		} else {
-			tokenMask = "***"
-		}
-	} else if s.wbClient != nil {
-		// Кэшируем проверку памяти WB_PVZ.exe на 30 секунд, чтобы не нагружать CPU при опросе /api/status
-		s.tokenCacheMu.Lock()
-		if time.Since(s.tokenCheckedAt) > 30*time.Second {
-			s.tokenCheckedAt = time.Now()
-			s.wbClient.SetDBPath(s.watcher.GetDBPath())
-			pvzCtx, _ := s.wbClient.GetPVZContext()
-			if autoToken, err := wbtoken.ExtractTokenFromMemory(pvzCtx.PickpointID); err == nil && autoToken != "" {
-				s.cachedHasToken = true
-				if len(autoToken) > 16 {
-					s.cachedMask = autoToken[:8] + "..." + autoToken[len(autoToken)-6:]
-				} else {
-					s.cachedMask = "***"
-				}
-			} else {
-				s.cachedHasToken = false
-				s.cachedMask = ""
-			}
-		}
-		if s.cachedHasToken {
-			hasToken = true
-			tokenSource = "Авто-определение (память WB_PVZ)"
-			tokenMask = s.cachedMask
-		}
-		s.tokenCacheMu.Unlock()
-	}
-
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"watcher_status": s.watcher.GetStatus(),
@@ -295,10 +233,6 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		"auto_print":     s.cfg.AutoPrint,
 		"printed_count":  cnt,
 		"web_port":       s.cfg.WebPort,
-		"active_range":   activeRange,
-		"has_token":      hasToken,
-		"token_mask":     tokenMask,
-		"token_source":   tokenSource,
 		"autostart":      autostart.IsEnabled(),
 		"data_dir":       config.GetDataDir(),
 		"version":        AppVersion,
@@ -486,190 +420,6 @@ func (s *Server) handlePreview(w http.ResponseWriter, r *http.Request) {
 		AcceptedAt: time.Now(),
 		LabelSize:  size,
 	})
-	if err != nil {
-		http.Error(w, err.Error(), 500)
-		return
-	}
-
-	pngBytes, err := label.ToPNG(img)
-	if err != nil {
-		http.Error(w, err.Error(), 500)
-		return
-	}
-
-	w.Header().Set("Content-Type", "image/png")
-	w.Write(pngBytes)
-}
-
-func (s *Server) handleGetRanges(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(s.cfg.Ranges)
-}
-
-func (s *Server) handleActivateRange(w http.ResponseWriter, r *http.Request) {
-	code := r.URL.Query().Get("code")
-	if code == "" {
-		http.Error(w, "code parameter required", 400)
-		return
-	}
-
-	if s.scanner == nil {
-		http.Error(w, "scanner listener not initialized", 500)
-		return
-	}
-
-	rng, ok := s.scanner.ActivateRange(code)
-	if !ok {
-		http.Error(w, "range not found", 404)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"success": true,
-		"range":   rng,
-	})
-}
-
-func (s *Server) handleCancelRange(w http.ResponseWriter, r *http.Request) {
-	if s.scanner != nil {
-		s.scanner.CancelRange("web_ui")
-	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"success": true,
-	})
-}
-
-func (s *Server) handleSaveToken(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", 405)
-		return
-	}
-
-	var req struct {
-		Token string `json:"token"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), 400)
-		return
-	}
-
-	token := strings.TrimSpace(req.Token)
-	s.cfg.WBAuthToken = token
-	if err := config.SaveConfig(*s.cfg); err != nil {
-		http.Error(w, "Failed to save config: "+err.Error(), 500)
-		return
-	}
-
-	log.Println("[Config] 🔑 Токен авторизации WB PVZ успешно сохранен")
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"success":   true,
-		"has_token": token != "",
-	})
-}
-
-func (s *Server) handleAutoDetectToken(w http.ResponseWriter, r *http.Request) {
-	if s.wbClient == nil {
-		http.Error(w, "wbClient is not initialized", 500)
-		return
-	}
-	pvzCtx, _ := s.wbClient.GetPVZContext()
-	token, err := wbtoken.ExtractTokenFromMemory(pvzCtx.PickpointID)
-	if err != nil {
-		http.Error(w, "Не удалось извлечь токен: "+err.Error(), 404)
-		return
-	}
-
-	s.cfg.WBAuthToken = token
-	_ = config.SaveConfig(*s.cfg)
-	log.Println("[Server] 🔑 Токен автоматически обновлен из памяти WB_PVZ.exe")
-
-	mask := ""
-	if len(token) > 16 {
-		mask = token[:8] + "..." + token[len(token)-6:]
-	} else {
-		mask = "***"
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"success":    true,
-		"token_mask": mask,
-	})
-}
-
-func (s *Server) handlePrintControlSticker(w http.ResponseWriter, r *http.Request) {
-	code := r.URL.Query().Get("code")
-	if code == "" {
-		code = "600_699"
-	}
-
-	var title, subtitle string
-	if code == scanner.CancelBarcodeCode {
-		title = "ОТМЕНА РЕЖИМА"
-		subtitle = "Сброс спец-диапазона"
-	} else {
-		title = "СПЕЦ-ЗОНА"
-		subtitle = "Сканируйте перед товаром"
-		for _, rng := range s.cfg.Ranges {
-			if strings.EqualFold(strings.ReplaceAll(rng.Code, "-", "_"), strings.ReplaceAll(code, "-", "_")) {
-				title = fmt.Sprintf("%s (%d-%d)", rng.Name, rng.MinCell, rng.MaxCell)
-				if rng.Description != "" {
-					subtitle = rng.Description
-				}
-				break
-			}
-		}
-	}
-
-	img, err := label.RenderControlSticker(title, code, subtitle, s.cfg.LabelSize)
-	if err != nil {
-		http.Error(w, "Failed to render sticker: "+err.Error(), 500)
-		return
-	}
-
-	tsplData := label.ToTSPLBitmap(img)
-	docTitle := fmt.Sprintf("WB_Control_%s", code)
-	if err := printer.SendRawBytes(s.cfg.PrinterName, docTitle, tsplData); err != nil {
-		http.Error(w, "Print error: "+err.Error(), 500)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{"success": true})
-}
-
-func (s *Server) handlePreviewControlSticker(w http.ResponseWriter, r *http.Request) {
-	code := r.URL.Query().Get("code")
-	if code == "" {
-		code = "600_699"
-	}
-	size := r.URL.Query().Get("size")
-	if size == "" {
-		size = s.cfg.LabelSize
-	}
-
-	var title, subtitle string
-	if code == scanner.CancelBarcodeCode {
-		title = "ОТМЕНА РЕЖИМА"
-		subtitle = "Сброс спец-диапазона"
-	} else {
-		title = "СПЕЦ-ЗОНА"
-		subtitle = "Сканируйте перед товаром"
-		for _, rng := range s.cfg.Ranges {
-			if strings.EqualFold(strings.ReplaceAll(rng.Code, "-", "_"), strings.ReplaceAll(code, "-", "_")) {
-				title = fmt.Sprintf("%s (%d-%d)", rng.Name, rng.MinCell, rng.MaxCell)
-				if rng.Description != "" {
-					subtitle = rng.Description
-				}
-				break
-			}
-		}
-	}
-
-	img, err := label.RenderControlSticker(title, code, subtitle, size)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
